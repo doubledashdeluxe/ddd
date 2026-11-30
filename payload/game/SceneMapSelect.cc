@@ -125,7 +125,8 @@ void SceneMapSelect::init() {
     m_ok = true;
     m_mapCount =
             courseManager->courseCount(m_isOnline, raceInfo.isRace(), sequenceInfo.m_packIndex);
-    m_mapIndex = 0;
+    m_mapIndex = sequenceInfo.m_lastChosenMapIndex;
+
     if (sequenceInfo.m_fromPause) {
         m_mapIndex = sequenceInfo.m_mapIndex;
         sequenceInfo.m_fromPause = false;
@@ -646,6 +647,7 @@ void SceneMapSelect::stateSelect() {
         GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_DECIDE);
         SequenceInfo &sequenceInfo = SequenceInfo::Instance();
         sequenceInfo.m_mapIndex = m_mapIndex;
+        sequenceInfo.m_lastChosenMapIndex = m_mapIndex;
         if (m_isOnline) {
             m_nextScene = SceneType::CoursePoll;
         } else {

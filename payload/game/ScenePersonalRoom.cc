@@ -457,6 +457,7 @@ bool ScenePersonalRoom::clientStateRoom(const ClientStateRoomReadInfo &readInfo)
             courseManager->searchPack(true, m_isRace, info->packCourseCount, info->packHash);
     if (packIndex) {
         sequenceInfo.m_packIndex = *packIndex;
+        sequenceInfo.m_lastChosenMapIndex = 0;
         const CourseManager::Pack &pack = courseManager->pack(true, m_isRace, *packIndex);
         kart2DCommon->changeUnicodeTexture(pack.name(), 26, m_mainScreen, "Name");
     } else {
