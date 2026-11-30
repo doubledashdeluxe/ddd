@@ -28,9 +28,10 @@ public:
     u8 m_padCount : 3;    // Added (was padding)
     u8 m_statusCount : 3; // Added (was padding)
     u8 : 1;
+    u8 m_lastChosenMapIndex;
 
 private:
-    u8 _02b[0x038 - 0x02b];
+    u8 _02c[0x038 - 0x02c];
     u32 m_battleMode;
 
 public:
