@@ -76,6 +76,9 @@ impl Client {
         rng: &mut impl Rng,
     ) -> Result<()> {
         anyhow::ensure!(now < self.expiration);
+        if frequency != Frequency::FiveHundredHz {
+            anyhow::ensure!(!config.denied_clients.contains(&self.pk));
+        }
         if frequency != self.frequency() {
             return Ok(());
         }

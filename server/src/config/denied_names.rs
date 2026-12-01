@@ -70,7 +70,7 @@ impl FromStr for DeniedNames {
         for name in &mut names {
             name.make_ascii_uppercase();
         }
-        names.sort();
+        names.sort_unstable();
         Ok(Self(names))
     }
 }

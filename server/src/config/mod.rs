@@ -12,10 +12,12 @@ use arc_swap::ArcSwap;
 use cini::{Callback, CallbackKind, Ini};
 use log::{info, warn};
 
+use crate::config::denied_clients::DeniedClients;
 use crate::config::denied_names::DeniedNames;
 use crate::formats::online;
 
 mod credential;
+mod denied_clients;
 mod denied_names;
 
 #[derive(Debug)]
@@ -34,6 +36,7 @@ pub struct Config {
     pub s3_access_key: Option<Credential>,
     pub s3_secret_key: Option<Credential>,
     pub discord_webhook: Option<Credential>,
+    pub denied_clients: DeniedClients,
     pub denied_names: DeniedNames,
 }
 
@@ -53,6 +56,7 @@ impl Config {
         config.s3_secret_key = Credential::load(credentials_path, "s3-secret-key")?;
         config.discord_webhook = Credential::load(credentials_path, "discord-webhook")?;
         let config_path = config_path.parent().unwrap();
+        config.denied_clients = DeniedClients::read(config_path)?;
         config.denied_names = DeniedNames::read(config_path)?;
         for line in format!("{config:#?}").lines() {
             info!("{line}");
@@ -88,6 +92,7 @@ impl Default for Config {
             s3_access_key: None,
             s3_secret_key: None,
             discord_webhook: None,
+            denied_clients: DeniedClients::default(),
             denied_names: DeniedNames::default(),
         }
     }

@@ -50,6 +50,13 @@
         mode: '644'
       notify:
         - Reload ddd-server service
+    - name: Copy denied clients
+      ansible.builtin.copy:
+        src: denied-clients
+        dest: /etc/ddd-server/denied-clients
+        mode: '644'
+      notify:
+        - Reload ddd-server service
     - name: Copy denied names
       ansible.builtin.copy:
         src: denied-names
