@@ -59,9 +59,10 @@ public:
 public:
     u16 m_rearViewButtons : 12; // 3 bits (8 options for the button) * 4 players = 12 bits
     u8 m_aspectRatio : 4;       // Added
+    bool m_perfOverlay : 1;     // Added
 
 private:
-    u32 : 12;
+    u32 : 11;
 
 public:
     bool m_noTAGhosts : 1;

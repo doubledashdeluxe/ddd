@@ -9,19 +9,23 @@ extern "C" {
 #include <dolphin/VI.h>
 }
 #include <game/RaceClient.hh>
+#include <game/SystemRecord.hh>
 #include <jsystem/J2DOrthoGraph.hh>
 #include <jsystem/JFWDisplay.hh>
 #include <jsystem/JKRExpHeap.hh>
 #include <jsystem/JUTReport.hh>
 
 void PerfOverlay::beginFrame() {
-    RaceClient *raceClient = RaceClient::Instance();
-    u16 latency = raceClient ? raceClient->latency() : 0;
-    if (latency) {
-        u8 stability = raceClient->stability();
-        JUTReport(2, 14, "%u %u %u", JFWDisplay::Instance()->delayedFrames(), latency, stability);
-    } else {
-        JUTReport(2, 14, "%u", JFWDisplay::Instance()->delayedFrames());
+    if (SystemRecord::Instance().m_perfOverlay) {
+        RaceClient *raceClient = RaceClient::Instance();
+        u16 latency = raceClient ? raceClient->latency() : 0;
+        if (latency) {
+            u8 stability = raceClient->stability();
+            JUTReport(2, 14, "%u %u %u", JFWDisplay::Instance()->delayedFrames(), latency,
+                    stability);
+        } else {
+            JUTReport(2, 14, "%u", JFWDisplay::Instance()->delayedFrames());
+        }
     }
 
     m_drawBar.calc(*this);
@@ -87,6 +91,10 @@ void PerfOverlay::endCalc() {
 }
 
 void PerfOverlay::draw() {
+    if (!SystemRecord::Instance().m_perfOverlay) {
+        return;
+    }
+
     Color backgroundColor = {0, 0, 0, 102};
     FillBox(4, 426, Width, 6, backgroundColor);
     Color drawColor = {102, 255, 102, 255};
