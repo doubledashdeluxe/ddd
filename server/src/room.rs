@@ -1299,7 +1299,7 @@ impl State {
                     .map(|kart| kart.course_index)
                     .enumerate()
                     .filter(|(_, course_index)| {
-                        previous_races.iter().any(|prev_index| course_index != prev_index)
+                        previous_races.iter().all(|prev_index| course_index != prev_index)
                     })
                     .collect();
                 let kart_index = if valid_course_indices.is_empty() {
