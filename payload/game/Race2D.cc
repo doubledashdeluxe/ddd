@@ -120,7 +120,7 @@ void Race2D::drawPlayerMark() {
                     K2DPicture *charPicture = m_playerNamePictures[kartIndex][k][l];
                     charPicture->m_alpha = picture->m_alpha;
                     TVec2<f32> charSize = 14.0f / 64.0f * size;
-                    f32 charX = x + (26.0f + 12.0f * l) / 64.0f * size.x;
+                    f32 charX = x + (26.0f + 12.0f * l * J2DPane::GetARScale()) / 64.0f * size.x;
                     f32 charY = y + (29.0f - 12.0f * (playerCount - k)) / 64.0f * size.y;
                     charPicture->drawK2D(charX, charY, charSize.x, charSize.y, true);
                 }
