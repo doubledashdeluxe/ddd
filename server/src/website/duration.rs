@@ -5,6 +5,8 @@ use std::time;
 use jiff::fmt::StdFmtWrite;
 use jiff::fmt::friendly::{FractionalUnit, SpanPrinter};
 
+use crate::website::counter_ranking::Counter;
+
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
 pub struct Duration(pub time::Duration);
 
@@ -28,4 +30,8 @@ impl SubAssign for Duration {
     fn sub_assign(&mut self, rhs: Self) {
         self.0 -= rhs.0;
     }
+}
+
+impl Counter for Duration {
+    const TOTAL: &str = "Total";
 }

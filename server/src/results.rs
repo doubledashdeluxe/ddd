@@ -28,7 +28,7 @@ pub fn compute(
     results
 }
 
-const POINTS: [&[u16]; 7] = [
+pub const POINTS: [&[u16]; 7] = [
     &[10, 0],
     &[10, 4, 0],
     &[10, 6, 3, 0],

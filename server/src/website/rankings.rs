@@ -9,11 +9,12 @@ use crate::courses::Courses;
 use crate::formats::online::{CharacterId, KartId, MODE_INDEX_COUNT, ModeIndex};
 use crate::kart::{Platform, Region};
 use crate::player::Name;
+use crate::results;
 use crate::sorted::Sorted;
 use crate::storage::race::{Race, Version};
 use crate::website::backend::Backend;
 use crate::website::combo::Combo;
-use crate::website::counter_ranking::CounterRanking;
+use crate::website::counter_ranking::{Counter, CounterRanking, Mean};
 use crate::website::course_name;
 use crate::website::duration::Duration;
 use crate::website::html::{Children, Element};
@@ -33,7 +34,9 @@ pub struct Rankings {
     courses: CounterRanking<[u8; 32], u64>,
     packs: CounterRanking<[u8; 32], u64>,
     characters: CounterRanking<CharacterId, u64>,
+    character_points: CounterRanking<CharacterId, Mean, u64>,
     karts: CounterRanking<KartId, u64>,
+    kart_points: CounterRanking<KartId, Mean, u64>,
     combos: CounterRanking<Combo, u64>,
 }
 
@@ -53,10 +56,13 @@ impl Rankings {
                 self.player_races.add(now, date, player.number, 1);
                 self.player_times.add(now, date, player.number, duration);
             }
+            let points = results::POINTS[race.karts.len() - 2][kart.result_index as usize].into();
             for character in kart.characters {
                 self.characters.add(now, date, character, 1);
+                self.character_points.add(now, date, character, points);
             }
             self.karts.add(now, date, kart.kart, 1);
+            self.kart_points.add(now, date, kart.kart, points);
             let combo = Combo::new(kart.characters, kart.kart);
             self.combos.add(now, date, combo, 1);
         }
@@ -71,7 +77,9 @@ impl Rankings {
         self.courses.update(now);
         self.packs.update(now);
         self.characters.update(now);
+        self.character_points.update(now);
         self.karts.update(now);
+        self.kart_points.update(now);
         self.combos.update(now);
     }
 
@@ -194,7 +202,11 @@ impl Rankings {
     fn write_characters(&self, backend: &mut impl Backend) {
         write(
             "Character",
-            write_counter_ranking("Picks", &self.characters),
+            |wv, b, pp| {
+                write_counter_ranking("Picks", &self.characters)(wv, b, pp)?;
+                write_counter_ranking("Average points", &self.character_points)(wv, b, pp)?;
+                Ok(())
+            },
             |character, td, _| td.content(character),
             backend,
             "characters",
@@ -204,7 +216,11 @@ impl Rankings {
     fn write_karts(&self, backend: &mut impl Backend) {
         write(
             "Kart",
-            write_counter_ranking("Picks", &self.karts),
+            |wv, b, pp| {
+                write_counter_ranking("Picks", &self.karts)(wv, b, pp)?;
+                write_counter_ranking("Average points", &self.kart_points)(wv, b, pp)?;
+                Ok(())
+            },
             |kart, td, _| td.content(kart),
             backend,
             "karts",
@@ -257,12 +273,13 @@ fn write<T, V: Fn(&T, Element<String>, &PathPrinter) -> Result>(
 
 fn write_counter_ranking<
     T,
-    C: Default + Display + PartialEq,
+    C: Default + Display + PartialEq + Counter,
+    A,
     V: Fn(&T, Element<W>, &PathPrinter) -> Result,
     W: Write,
 >(
     counter_name: &str,
-    ranking: &CounterRanking<T, C>,
+    ranking: &CounterRanking<T, C, A>,
 ) -> impl FnOnce(V, &mut Children<W>, &PathPrinter) -> Result {
     move |write_value, body, path_printer| {
         write_ranking(

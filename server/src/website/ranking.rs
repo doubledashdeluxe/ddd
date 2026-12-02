@@ -9,7 +9,7 @@ use crate::website::rank::Rank;
 pub fn write<T, C: Default + Display + PartialEq, W: Write>(
     name: impl Display,
     sorted: &Sorted<T, Reverse<C>>,
-    sum: Option<&C>,
+    sum: Option<(&str, &C)>,
     write_value: impl Fn(&T, Element<W>, &PathPrinter) -> Result,
     parent: &mut Children<W>,
     path_printer: &PathPrinter,
@@ -37,11 +37,11 @@ pub fn write<T, C: Default + Display + PartialEq, W: Write>(
 
         tr.finish()?;
     }
-    if let Some(sum) = sum {
+    if let Some((total, sum)) = sum {
         let mut tr = table.element("tr")?.children()?;
 
         tr.element("td")?.empty()?;
-        tr.element("td")?.content("Total")?;
+        tr.element("td")?.content(total)?;
         tr.element("td")?.content(sum)?;
 
         tr.finish()?;
