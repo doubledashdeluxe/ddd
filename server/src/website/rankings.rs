@@ -39,6 +39,7 @@ pub struct Rankings {
     kart_points: CounterRanking<KartId, Mean, u64>,
     combos: CounterRanking<Combo, u64>,
     combo_points: CounterRanking<Combo, Mean, u64>,
+    room_times: CounterRanking<u64, Duration>,
 }
 
 impl Rankings {
@@ -50,6 +51,7 @@ impl Rankings {
         let duration = race.end.duration_since(race.start);
         let duration = duration.try_into().unwrap_or_default();
         let duration = Duration(duration);
+        self.room_times.add(now, date, race.room_number, duration);
         for kart in &race.karts {
             self.regions.add(now, date, kart.region, 1);
             self.platforms.add(now, date, kart.platform.clone(), 1);
@@ -84,6 +86,7 @@ impl Rankings {
         self.kart_points.update(now);
         self.combos.update(now);
         self.combo_points.update(now);
+        self.room_times.update(now);
     }
 
     pub fn write(
@@ -102,6 +105,7 @@ impl Rankings {
         self.write_characters(backend);
         self.write_karts(backend);
         self.write_combos(backend);
+        self.write_rooms(backend);
     }
 
     fn write_versions(&self, backend: &mut impl Backend) {
@@ -243,6 +247,23 @@ impl Rankings {
             "combos",
         );
     }
+
+    fn write_rooms(&self, backend: &mut impl Backend) {
+        write(
+            "Room",
+            write_counter_ranking("Play time", &self.room_times),
+            |room, td, path_printer| {
+                let mut td = td.children()?;
+                let mut a = td.element("a")?;
+                let href = format_args!("rooms/{room}");
+                a.attribute("href")?.value(path_printer.print_page(href))?;
+                a.content(format_args!("#{room}"))?;
+                td.finish()
+            },
+            backend,
+            "rooms",
+        );
+    }
 }
 
 fn write_rankings(backend: &mut impl Backend) {
@@ -256,6 +277,7 @@ fn write_rankings(backend: &mut impl Backend) {
         link::write("h2", "rankings/characters", "Characters", body, path_printer)?;
         link::write("h2", "rankings/karts", "Karts", body, path_printer)?;
         link::write("h2", "rankings/combos", "Combos", body, path_printer)?;
+        link::write("h2", "rankings/rooms", "Rooms", body, path_printer)?;
         Ok(())
     };
 
