@@ -38,6 +38,7 @@ pub struct Rankings {
     karts: CounterRanking<KartId, u64>,
     kart_points: CounterRanking<KartId, Mean, u64>,
     combos: CounterRanking<Combo, u64>,
+    combo_points: CounterRanking<Combo, Mean, u64>,
 }
 
 impl Rankings {
@@ -65,6 +66,7 @@ impl Rankings {
             self.kart_points.add(now, date, kart.kart, points);
             let combo = Combo::new(kart.characters, kart.kart);
             self.combos.add(now, date, combo, 1);
+            self.combo_points.add(now, date, combo, points);
         }
     }
 
@@ -81,6 +83,7 @@ impl Rankings {
         self.karts.update(now);
         self.kart_points.update(now);
         self.combos.update(now);
+        self.combo_points.update(now);
     }
 
     pub fn write(
@@ -230,7 +233,11 @@ impl Rankings {
     fn write_combos(&self, backend: &mut impl Backend) {
         write(
             "Combo",
-            write_counter_ranking("Picks", &self.combos),
+            |wv, b, pp| {
+                write_counter_ranking("Picks", &self.combos)(wv, b, pp)?;
+                write_counter_ranking("Average points", &self.combo_points)(wv, b, pp)?;
+                Ok(())
+            },
             |combo, td, _| td.content(combo),
             backend,
             "combos",
