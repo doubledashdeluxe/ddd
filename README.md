@@ -50,7 +50,7 @@ C++ is preferred over C and assembly for new code running on console. This does 
 
 ## Links and resources
 
-- [Discord guild](https://discord.gg/h3phHpDHNu) (will close in the second part of 2026)
+- [Discord guild](https://discord.gg/3wQxMKG3mp)
 - Ghidra project: ask stebler on Discord for access
 - [MKDD decompilation](https://github.com/doldecomp/mkdd)
 - [MKDD Wiki](https://mkdd.org/wiki/Main_Page)
