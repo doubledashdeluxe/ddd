@@ -82,7 +82,7 @@ SceneMapSelect::SceneMapSelect(JKRArchive *archive, JKRHeap *heap)
         m_mapScreens[i].search("MapPict")->setAnimation(m_thumbnailAnmTevRegKeys[i]);
     }
     m_nameAnmTransform = J2DAnmLoaderDataBase::Load("SelectMap1.bck", m_archive);
-    for (u32 i = 0; i < 9; i++) {
+    for (u32 i = 0; i < m_mapScreens.count(); i++) {
         m_mapScreens[i].search("NName")->setAnimation(m_nameAnmTransform);
     }
     for (u32 i = 0; i < m_nameAnmTevRegKeys.count(); i++) {
@@ -134,9 +134,9 @@ void SceneMapSelect::init() {
         GameAudio::Main::Instance()->startSequenceBgm(SoundID::JA_BGM_SELECT);
         SequenceApp::Instance()->ready(SceneType::PackSelect);
     }
-    m_rowCount = (m_mapCount + 3 - 1) / 3;
-    m_rowIndex = m_mapIndex / 3;
-    m_rowIndex = Min(m_rowIndex, m_rowCount - Min<u32>(m_rowCount, 2));
+    m_rowCount = (m_mapCount + ColumnCount - 1) / ColumnCount;
+    m_rowIndex = m_mapIndex / ColumnCount;
+    m_rowIndex = Min(m_rowIndex, m_rowCount - Min<u32>(m_rowCount, RowCount));
 
     if (m_isOnline) {
         m_writeInfo.matchIndex = OnlineInfo::Instance().m_matchIndex;
@@ -176,7 +176,7 @@ void SceneMapSelect::calc() {
 
     for (u32 i = 0; i < m_mapScreens.count(); i++) {
         Lock<Mutex> lock(m_mutex);
-        u32 mapIndex = m_rowIndex * 3 + i;
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
         if (mapIndex >= m_mapCount) {
             break;
         }
@@ -218,8 +218,8 @@ void SceneMapSelect::calc() {
 
     m_okAnmTextureSRTKeyFrame = (m_okAnmTextureSRTKeyFrame + 1) % 120;
     m_okAnmColorFrame = (m_okAnmColorFrame + 1) % 120;
-    for (u32 i = 0; i < 9; i++) {
-        u32 mapIndex = m_rowIndex * 3 + i;
+    for (u32 i = 0; i < LayoutCount; i++) {
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
         if (mapIndex == m_mapIndex) {
             if (m_mapAnmTransformFrames[i] < 8) {
                 m_mapAnmTransformFrames[i]++;
@@ -308,7 +308,7 @@ void SceneMapSelect::slideIn() {
     }
     m_mainAnmTransformFrame = 0;
     m_selectAnmTransformFrame = 0;
-    if (m_mapIndex / 3 == m_rowIndex) {
+    if (m_mapIndex / ColumnCount == m_rowIndex) {
         m_gridAnmTransformFrame = 11;
     } else {
         m_gridAnmTransformFrame = 10;
@@ -316,8 +316,8 @@ void SceneMapSelect::slideIn() {
     m_thumbnailAnmTevRegKeyFrames.fill(1);
     m_nameAnmTransformFrame = raceInfo.isRace() ? 0 : 6;
     for (u32 i = 0; i < m_mapAlphas.count(); i++) {
-        u32 mapIndex = m_rowIndex * 3 + i;
-        if (i < 6 && mapIndex < m_mapCount) {
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
+        if (i < DisplayCount && mapIndex < m_mapCount) {
             m_mapAlphas[i] = 255;
         } else {
             m_mapAlphas[i] = 0;
@@ -337,7 +337,7 @@ void SceneMapSelect::slideIn() {
 
 void SceneMapSelect::slideOut() {
     MenuTitleLine::Instance()->lift();
-    if (m_mapIndex / 3 == m_rowIndex) {
+    if (m_mapIndex / ColumnCount == m_rowIndex) {
         m_gridAnmTransformFrame = 21;
     } else {
         m_gridAnmTransformFrame = 0;
@@ -352,33 +352,33 @@ void SceneMapSelect::idle() {
 }
 
 void SceneMapSelect::moveUp() {
-    m_mapIndex -= 3;
+    m_mapIndex -= ColumnCount;
     m_gridAnmTransformFrame = 28;
     m_state = &SceneMapSelect::stateMoveUp;
 }
 
 void SceneMapSelect::moveDown() {
-    m_mapIndex = Min(m_mapIndex + 3, m_mapCount - 1);
+    m_mapIndex = Min(m_mapIndex + ColumnCount, m_mapCount - 1);
     m_gridAnmTransformFrame = 22;
     m_state = &SceneMapSelect::stateMoveDown;
 }
 
 void SceneMapSelect::scrollUp() {
-    m_mapIndex -= 3;
+    m_mapIndex -= ColumnCount;
     m_rowIndex--;
     m_gridAnmTransformFrame = 39;
-    m_mapAnmTransformFrames.rotateRight(3);
-    m_highlightAnmTransformFrames.rotateRight(3);
-    m_highlightAnmColorFrames.rotateRight(3);
-    m_thumbnailAnmTevRegKeyFrames.rotateRight(3);
-    m_nameAnmTevRegKeyFrames.rotateRight(3);
-    m_mapAlphas.rotateRight(3);
+    m_mapAnmTransformFrames.rotateRight(ColumnCount);
+    m_highlightAnmTransformFrames.rotateRight(ColumnCount);
+    m_highlightAnmColorFrames.rotateRight(ColumnCount);
+    m_thumbnailAnmTevRegKeyFrames.rotateRight(ColumnCount);
+    m_nameAnmTevRegKeyFrames.rotateRight(ColumnCount);
+    m_mapAlphas.rotateRight(ColumnCount);
     refreshMaps();
     m_state = &SceneMapSelect::stateScrollUp;
 }
 
 void SceneMapSelect::scrollDown() {
-    m_mapIndex = Min(m_mapIndex + 3, m_mapCount - 1);
+    m_mapIndex = Min(m_mapIndex + ColumnCount, m_mapCount - 1);
     m_gridAnmTransformFrame = 30;
     m_state = &SceneMapSelect::stateScrollDown;
 }
@@ -394,7 +394,7 @@ void SceneMapSelect::spin() {
 
 void SceneMapSelect::selectIn() {
     m_selectAnmTransformFrame = 1;
-    if (m_mapIndex / 3 == m_rowIndex) {
+    if (m_mapIndex / ColumnCount == m_rowIndex) {
         if (m_gridAnmTransformFrame > 21) {
             m_gridAnmTransformFrame--;
         }
@@ -404,7 +404,7 @@ void SceneMapSelect::selectIn() {
         }
     }
     for (u32 i = 0; i < m_thumbnailAnmTevRegKeyFrames.count(); i++) {
-        u32 mapIndex = m_rowIndex * 3 + i;
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
         m_thumbnailAnmTevRegKeyFrames[i] = mapIndex == m_mapIndex;
     }
     showMaps(0);
@@ -414,7 +414,7 @@ void SceneMapSelect::selectIn() {
 void SceneMapSelect::selectOut() {
     m_selectAnmTransformFrame = 8;
     for (u32 i = 0; i < m_thumbnailAnmTevRegKeyFrames.count(); i++) {
-        u32 mapIndex = m_rowIndex * 3 + i;
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
         if (mapIndex != m_mapIndex) {
             m_thumbnailAnmTevRegKeyFrames[i] = 1;
         }
@@ -446,7 +446,7 @@ void SceneMapSelect::stateSlideIn() {
     if (m_mainAnmTransformFrame < 15) {
         m_mainAnmTransformFrame++;
         if (m_mainAnmTransformFrame <= 10) {
-            if (m_mapIndex / 3 == m_rowIndex) {
+            if (m_mapIndex / ColumnCount == m_rowIndex) {
                 m_gridAnmTransformFrame = 11 + m_mainAnmTransformFrame;
             } else {
                 m_gridAnmTransformFrame = 10 - m_mainAnmTransformFrame;
@@ -465,7 +465,7 @@ void SceneMapSelect::stateSlideOut() {
         if (m_mainAnmTransformFrame >= 10) {
             hideArrows();
         } else {
-            if (m_mapIndex / 3 == m_rowIndex) {
+            if (m_mapIndex / ColumnCount == m_rowIndex) {
                 m_gridAnmTransformFrame = 11 + m_mainAnmTransformFrame;
             } else {
                 m_gridAnmTransformFrame = 10 - m_mainAnmTransformFrame;
@@ -508,33 +508,33 @@ void SceneMapSelect::stateIdle() {
         GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CANCEL_LITTLE);
         slideOut();
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_UP) {
-        if (m_mapIndex / 3 >= 1) {
+        if (m_mapIndex / ColumnCount >= 1) {
             GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CURSOL);
-            if (m_mapIndex / 3 == m_rowIndex) {
+            if (m_mapIndex / ColumnCount == m_rowIndex) {
                 scrollUp();
             } else {
                 moveUp();
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_DOWN) {
-        if (m_mapIndex / 3 + 1 < (m_mapCount + 3 - 1) / 3) {
+        if (m_mapIndex / ColumnCount + 1 < (m_mapCount + ColumnCount - 1) / ColumnCount) {
             GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CURSOL);
-            if (m_mapIndex / 3 == m_rowIndex + 1) {
+            if (m_mapIndex / ColumnCount == m_rowIndex + 1) {
                 scrollDown();
             } else {
                 moveDown();
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_LEFT) {
-        u32 colIndex = m_mapIndex % 3;
-        colIndex = colIndex == 0 ? 2 : colIndex - 1;
-        m_mapIndex = m_mapIndex / 3 * 3 + colIndex;
+        u32 colIndex = m_mapIndex % ColumnCount;
+        colIndex = colIndex == 0 ? ColumnCount - 1 : colIndex - 1;
+        m_mapIndex = m_mapIndex / ColumnCount * ColumnCount + colIndex;
         m_mapIndex = Min(m_mapIndex, m_mapCount - 1);
         GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CURSOL);
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_RIGHT) {
-        u32 colIndex = m_mapIndex % 3;
-        colIndex = colIndex == 2 ? 0 : colIndex + 1;
-        m_mapIndex = m_mapIndex / 3 * 3 + colIndex;
+        u32 colIndex = m_mapIndex % ColumnCount;
+        colIndex = colIndex == ColumnCount - 1 ? 0 : colIndex + 1;
+        m_mapIndex = m_mapIndex / ColumnCount * ColumnCount + colIndex;
         m_mapIndex = Min(m_mapIndex, m_mapCount - 1);
         GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CURSOL);
     } else if ((button.level() & PAD_TRIGGER_R) && (button.level() & PAD_TRIGGER_L)) {
@@ -573,12 +573,12 @@ void SceneMapSelect::stateScrollDown() {
     if (m_gridAnmTransformFrame == 37) {
         m_rowIndex++;
         m_gridAnmTransformFrame = 29;
-        m_mapAnmTransformFrames.rotateLeft(3);
-        m_highlightAnmTransformFrames.rotateLeft(3);
-        m_highlightAnmColorFrames.rotateLeft(3);
-        m_thumbnailAnmTevRegKeyFrames.rotateLeft(3);
-        m_nameAnmTevRegKeyFrames.rotateLeft(3);
-        m_mapAlphas.rotateLeft(3);
+        m_mapAnmTransformFrames.rotateLeft(ColumnCount);
+        m_highlightAnmTransformFrames.rotateLeft(ColumnCount);
+        m_highlightAnmColorFrames.rotateLeft(ColumnCount);
+        m_thumbnailAnmTevRegKeyFrames.rotateLeft(ColumnCount);
+        m_nameAnmTevRegKeyFrames.rotateLeft(ColumnCount);
+        m_mapAlphas.rotateLeft(ColumnCount);
         refreshMaps();
         idle();
     }
@@ -616,7 +616,7 @@ void SceneMapSelect::stateSpin() {
 
 void SceneMapSelect::stateSelectIn() {
     m_selectAnmTransformFrame++;
-    if (m_mapIndex / 3 == m_rowIndex) {
+    if (m_mapIndex / ColumnCount == m_rowIndex) {
         if (m_gridAnmTransformFrame > 21) {
             m_gridAnmTransformFrame--;
         }
@@ -685,33 +685,33 @@ void SceneMapSelect::stateNextScene() {
 void SceneMapSelect::refreshSpin() {
     CubeRandom *random = CubeRandom::Instance();
     m_spinMapIndex = random->get(m_mapCount);
-    m_spinRowIndex = m_spinMapIndex / 3;
+    m_spinRowIndex = m_spinMapIndex / ColumnCount;
     if (m_spinRowIndex > 0) {
-        m_spinRowIndex -= random->get(2);
+        m_spinRowIndex -= random->get(RowCount);
     }
-    if (m_rowCount >= 2 && m_spinRowIndex == m_rowCount - 1) {
+    if (m_rowCount >= RowCount && m_spinRowIndex == m_rowCount - 1) {
         m_spinRowIndex--;
     }
-    Array<u32, 12> nextMapIndices;
-    for (u32 i = 0; i < 6; i++) {
-        nextMapIndices[0 + i] = m_rowIndex * 3 + i;
+    Array<u32, TotalCount> nextMapIndices;
+    for (u32 i = 0; i < DisplayCount; i++) {
+        nextMapIndices[0 + i] = m_rowIndex * ColumnCount + i;
     }
-    for (u32 i = 0; i < 6; i++) {
-        nextMapIndices[6 + i] = m_spinRowIndex * 3 + i;
+    for (u32 i = 0; i < DisplayCount; i++) {
+        nextMapIndices[DisplayCount + i] = m_spinRowIndex * ColumnCount + i;
     }
     refreshMaps(nextMapIndices);
 }
 
 void SceneMapSelect::refreshMaps() {
-    Array<u32, 12> nextMapIndices;
+    Array<u32, TotalCount> nextMapIndices;
     u32 rowIndex = Max<u32>(m_rowIndex, 1) - 1;
     for (u32 i = 0; i < nextMapIndices.count(); i++) {
-        nextMapIndices[i] = rowIndex * 3 + i;
+        nextMapIndices[i] = rowIndex * ColumnCount + i;
     }
     refreshMaps(nextMapIndices);
 }
 
-void SceneMapSelect::refreshMaps(const Array<u32, 12> &nextMapIndices) {
+void SceneMapSelect::refreshMaps(const Array<u32, TotalCount> &nextMapIndices) {
     for (u32 i = 0; i < m_mapScreens.count(); i++) {
         Array<const char *, 2> names;
         names[0] = "MapPict";
@@ -730,8 +730,9 @@ void SceneMapSelect::refreshMaps(const Array<u32, 12> &nextMapIndices) {
 
 void SceneMapSelect::showMaps(s32 rowOffset) {
     for (u32 i = 0; i < m_mapAlphas.count(); i++) {
-        u32 mapIndex = m_rowIndex * 3 + i;
-        if (static_cast<s32>(i) >= rowOffset * 3 && static_cast<s32>(i) < 6 + rowOffset * 3 &&
+        u32 mapIndex = m_rowIndex * ColumnCount + i;
+        if (static_cast<s32>(i) >= rowOffset * ColumnCount &&
+                static_cast<s32>(i) < DisplayCount + rowOffset * ColumnCount &&
                 mapIndex < m_mapCount) {
             if (m_mapAlphas[i] < 255) {
                 m_mapAlphas[i] += 51;
@@ -754,7 +755,7 @@ void SceneMapSelect::showArrows(s32 rowOffset) {
             m_arrowAlphas[0] -= 51;
         }
     }
-    if (m_rowIndex + rowOffset + 2 < m_rowCount) {
+    if (m_rowIndex + rowOffset + RowCount < m_rowCount) {
         if (m_arrowAlphas[1] < 255) {
             m_arrowAlphas[1] += 51;
         }
@@ -778,7 +779,7 @@ void *SceneMapSelect::load() {
         OSReceiveMessage(&m_queue, nullptr, OS_MESSAGE_BLOCK);
 
         while (m_loading) {
-            Array<u32, 12> nextMapIndices;
+            Array<u32, TotalCount> nextMapIndices;
             {
                 Lock<Mutex> lock(m_mutex);
                 nextMapIndices = m_nextMapIndices;
@@ -792,7 +793,7 @@ void *SceneMapSelect::load() {
     return nullptr;
 }
 
-bool SceneMapSelect::load(const Array<u32, 12> &nextMapIndices) {
+bool SceneMapSelect::load(const Array<u32, TotalCount> &nextMapIndices) {
     const SequenceInfo &sequenceInfo = SequenceInfo::Instance();
     const CourseManager *courseManager = CourseManager::Instance();
     const RaceInfo &raceInfo = RaceInfo::Instance();
@@ -825,8 +826,8 @@ bool SceneMapSelect::load(const Array<u32, 12> &nextMapIndices) {
     return true;
 }
 
-UniquePtr<ResTIMG> &SceneMapSelect::findTexture(Array<UniquePtr<ResTIMG>, 12> &textures,
-        const Array<u32, 12> &nextMapIndices, u32 mapIndex) {
+UniquePtr<ResTIMG> &SceneMapSelect::findTexture(Array<UniquePtr<ResTIMG>, TotalCount> &textures,
+        const Array<u32, TotalCount> &nextMapIndices, u32 mapIndex) {
     for (u32 i = 0; i < m_currMapIndices.count(); i++) {
         if (m_currMapIndices[i] == mapIndex) {
             return textures[i];
