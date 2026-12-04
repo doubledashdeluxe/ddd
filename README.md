@@ -1,10 +1,10 @@
-# Double Dash Deluxe
+# [![Double Dash Deluxe](data/logo.png)](https://mkdd.org/wiki/Double_Dash_Deluxe)
 
-Double Dash Deluxe is a work-in-progress open-source (AGPLv3), cross-platform (GameCube, Wii, vWii, Dolphin Emulator) mod for MKDD aiming to provide a variety of features and improvements over the base game, including online gameplay.
+[Double Dash Deluxe](https://mkdd.org/wiki/Double_Dash_Deluxe) is an open-source (AGPLv3), cross-platform (GameCube, Wii, vWii, Dolphin Emulator) mod for MKDD aiming to provide a variety of features and improvements over the base game, including online gameplay.
 
-## Disclaimer
+It is currently in open beta. Backup your SD card and expect bugs!
 
-This is in an early state and not yet useful for regular players. As such, binary releases are currently not provided.
+## [Releases](https://github.com/doubledashdeluxe/ddd/releases)
 
 ## Building
 
