@@ -61,10 +61,10 @@ private:
     // Defined up here so that all the arrays can see it.
     // The compiler should be smart enough to recognize that these are constants
     static const u8 RowCount = 2;       // 2 rows visible on screen
-    static const u8 LayoutRowCount = 3; // 3 rows in .blo/.bck
-    static const u8 ColumnCount = 3;
-    static const u8 DisplayCount = RowCount * ColumnCount;      // 6 courses visible on screen
-    static const u8 LayoutCount = LayoutRowCount * ColumnCount; // 9 courses in .blo/.bck
+    static const u8 LayoutRowCount = 3; // 4 rows in .blo/.bck
+    static const u8 ColumnCount = 4;
+    static const u8 DisplayCount = RowCount * ColumnCount;      // 8 courses visible on screen
+    static const u8 LayoutCount = LayoutRowCount * ColumnCount; // 12 courses in .blo/.bck
     static const u8 TotalCount = (RowCount + 2) * ColumnCount;  // Curr indices + next indices
 
     void refreshSpin();
