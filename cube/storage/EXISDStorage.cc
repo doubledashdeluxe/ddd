@@ -59,7 +59,7 @@ void EXISDStorage::pollAdd() {
             DEBUG("Failed to select device");
             return;
         }
-        for (u32 i = 0; i < 74; i++) {
+        for (u32 i = 0; i < 10; i++) {
             u8 dummy = 0xff;
             device.immWrite(&dummy, sizeof(dummy));
         }
@@ -92,8 +92,8 @@ void EXISDStorage::pollAdd() {
             return;
         }
 
-        if (r1 & ~(1 << 2 | 1 << 0)) {
-            DEBUG("CMD8 error");
+        if (!(r1 & 1 << 0)) {
+            DEBUG("Not in idle state");
             return;
         }
 
@@ -310,7 +310,7 @@ bool EXISDStorage::transferRead(u32 firstSector, u32 sectorCount, void *buffer) 
         return true;
     }
 
-    if (!sendCommand(device, Command::StopTransmission, 0)) {
+    if (!sendCommand(device, Command::StopTransmission, 0, false)) {
         DEBUG("Failed to send CMD12");
         return false;
     }
@@ -440,7 +440,11 @@ bool EXISDStorage::sendCommandAndRecvR1(EXI::Device &device, u8 command, u32 arg
     return true;
 }
 
-bool EXISDStorage::sendCommand(EXI::Device &device, u8 command, u32 argument) {
+bool EXISDStorage::sendCommand(EXI::Device &device, u8 command, u32 argument, bool waitReady) {
+    if (waitReady && !EXISDStorage::waitReady(device)) {
+        return false;
+    }
+
     Array<u8, 6> buffer;
     Bytes::WriteBE<u8>(buffer.values(), 0, 1 << 6 | command << 0);
     Bytes::WriteBE<u32>(buffer.values(), 1, argument);

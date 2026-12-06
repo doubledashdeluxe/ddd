@@ -48,7 +48,7 @@ private:
 
     bool sendCommandAndRecvR1(u8 command, u32 argument, u8 r1Mask = ~0);
     bool sendCommandAndRecvR1(EXI::Device &device, u8 command, u32 argument, u8 r1Mask = ~0);
-    bool sendCommand(EXI::Device &device, u8 command, u32 argument);
+    bool sendCommand(EXI::Device &device, u8 command, u32 argument, bool waitReady = true);
     bool recvR1(EXI::Device &device, u8 &r1);
     bool recvR3(EXI::Device &device, u8 &r1, u32 &ocr);
     bool recvR7(EXI::Device &device, u8 &r1, u8 &commandVersion, u8 &vhs, u8 &checkPattern);
