@@ -8,6 +8,7 @@
 
 struct ClientStatePollReadInfo {
     struct Kart {
+        u8 startIndex;
         Array<u8, KartCharacterCount> characterIDs;
         u8 kartID;
         bool swapped;

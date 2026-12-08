@@ -64,6 +64,8 @@ public:
 
     bool isKartIndexValid(u8 kartIndex);
     void setKartIndex(u8 kartIndex);
+    bool isStartIndexValid(u8 startIndex);
+    void setStartIndex(u8 startIndex);
     bool isCharacterIdsElementValid(u32 i0, u8 characterIdsElement);
     void setCharacterIdsElement(u32 i0, u8 characterIdsElement);
     bool isKartIdValid(u8 kartId);

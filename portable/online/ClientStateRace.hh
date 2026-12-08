@@ -93,6 +93,16 @@ public:
     bool isItemEventsCountValid(u32 itemEventsCount);
     void setItemEventsCount(u32 itemEventsCount);
     ItemEventReader *itemEventsElementReader(u32 i0);
+    bool isHitCounterValid(u16 hitCounter);
+    void setHitCounter(u16 hitCounter);
+    bool isHitKindValid(u8 hitKind);
+    void setHitKind(u8 hitKind);
+    bool isHitKartValid(u8 hitKart);
+    void setHitKart(u8 hitKart);
+    bool isBattleCounterValid(u16 battleCounter);
+    void setBattleCounter(u16 battleCounter);
+    bool isBattleStateValid(u8 battleState);
+    void setBattleState(u8 battleState);
     bool isLapValid(u8 lap);
     void setLap(u8 lap);
     bool isTimeValid(u32 time);
@@ -145,6 +155,11 @@ public:
     u8 getItemEventCounter();
     u32 getItemEventsCount();
     ItemEventWriter &itemEventsElementWriter(u32 i0);
+    u16 getHitCounter();
+    u8 getHitKind();
+    u8 getHitKart();
+    u16 getBattleCounter();
+    u8 getBattleState();
     u8 getRank();
     u8 getLap();
     u32 getTime();

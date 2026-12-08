@@ -172,6 +172,14 @@ void ClientStatePoll::setKartIndex(u8 kartIndex) {
     m_readInfo.kartIndices[m_kartIndex] = kartIndex;
 }
 
+bool ClientStatePoll::isStartIndexValid(u8 startIndex) {
+    return startIndex < m_writeInfo.kartCount;
+}
+
+void ClientStatePoll::setStartIndex(u8 startIndex) {
+    m_readInfo.ready.emplace().karts[m_kartIndex].startIndex = startIndex;
+}
+
 bool ClientStatePoll::isCharacterIdsElementValid(u32 /* i0 */, u8 /* characterIdsElement */) {
     return true;
 }

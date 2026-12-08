@@ -286,6 +286,36 @@ ItemEventReader<ClientStateRace> *ClientStateRace::itemEventsElementReader(u32 i
     return this;
 }
 
+bool ClientStateRace::isHitCounterValid(u16 /* hitCounter */) {
+    return true;
+}
+
+void ClientStateRace::setHitCounter(u16 /* hitCounter */) {}
+
+bool ClientStateRace::isHitKindValid(u8 /* hitKind */) {
+    return true;
+}
+
+void ClientStateRace::setHitKind(u8 /* hitKind */) {}
+
+bool ClientStateRace::isHitKartValid(u8 /* hitKart */) {
+    return true;
+}
+
+void ClientStateRace::setHitKart(u8 /* hitKart */) {}
+
+bool ClientStateRace::isBattleCounterValid(u16 /* battleCounter */) {
+    return true;
+}
+
+void ClientStateRace::setBattleCounter(u16 /* battleCounter */) {}
+
+bool ClientStateRace::isBattleStateValid(u8 /* battleState */) {
+    return true;
+}
+
+void ClientStateRace::setBattleState(u8 /* battleState */) {}
+
 bool ClientStateRace::isLapValid(u8 lap) {
     return lap <= MaxLapCount;
 }
@@ -472,6 +502,26 @@ u32 ClientStateRace::getItemEventsCount() {
 ItemEventWriter<ClientStateRace> &ClientStateRace::itemEventsElementWriter(u32 i0) {
     m_itemEventIndex = i0;
     return *this;
+}
+
+u16 ClientStateRace::getHitCounter() {
+    return 0;
+}
+
+u8 ClientStateRace::getHitKind() {
+    return 0;
+}
+
+u8 ClientStateRace::getHitKart() {
+    return 0;
+}
+
+u16 ClientStateRace::getBattleCounter() {
+    return 0;
+}
+
+u8 ClientStateRace::getBattleState() {
+    return 0;
 }
 
 u8 ClientStateRace::getRank() {

@@ -332,6 +332,11 @@ bool SceneCoursePoll::clientStatePoll(const ClientStatePollReadInfo &readInfo) {
     for (u32 i = 0, remotePadCount = 0; i < m_kartCount; i++) {
         u32 kartIndex = kartIndices[i];
         const ClientStatePollReadInfo::Kart &kart = ready->karts[i];
+        for (u32 j = 0; j < i; j++) {
+            if (ready->karts[j].startIndex == kart.startIndex) {
+                m_ok = false;
+            }
+        }
         u8 frontCharacterID = kart.characterIDs[0];
         u8 backCharacterID = kart.characterIDs[1];
         if (frontCharacterID == backCharacterID) {
@@ -383,6 +388,8 @@ bool SceneCoursePoll::clientStatePoll(const ClientStatePollReadInfo &readInfo) {
         if (backPad) {
             backPad->m_padType = KartGamePad::PadType::Network;
         }
+        raceInfo.m_startOffsetIndices[kartIndex] =
+                onlineInfo.m_modeIndex == ModeIndex::TimeAttack ? -1 : kart.startIndex;
         raceInfo.setKart(kartIndex, kartID, frontCharacterID + 1, frontPad, backCharacterID + 1,
                 backPad);
     }

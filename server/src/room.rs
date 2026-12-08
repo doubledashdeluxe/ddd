@@ -22,6 +22,7 @@ use crate::item;
 use crate::kart::Kart;
 use crate::mmr;
 use crate::pack::Pack;
+use crate::player;
 use crate::race_client_stats::RaceClientStats;
 use crate::results;
 use crate::storage::race::{self, Race, Version};
@@ -475,7 +476,8 @@ impl Room {
                         karts.push(kart).unwrap();
                     }
                 }
-                for kart in &mut self.karts {
+                for (i, kart) in self.karts.iter_mut().enumerate() {
+                    kart.start_index = i as u8;
                     kart.points = 0;
                 }
                 if self.has_teams() {
@@ -607,6 +609,7 @@ impl Room {
             };
             let server_kart = ServerPollKart {
                 kart_index,
+                start_index: self.karts[kart_index as usize].start_index,
                 character_ids: client_kart.character_ids,
                 kart_id: client_kart.kart_id,
                 swapped: client_kart.swapped,
@@ -827,6 +830,11 @@ impl Room {
                 item_frames: client_kart.item_frames,
                 item_ids,
                 item_events,
+                hit_counter: 0,
+                hit_kind: 0,
+                hit_kart: 0,
+                battle_counter: 0,
+                battle_state: 0,
                 lap: client_kart.lap,
                 time: client_kart.time,
             });
@@ -867,6 +875,10 @@ impl Room {
 
         match &mut self.state {
             State::Room { deadline, .. } if self.host_pk.is_none() => {
+                if Instant::now() >= *deadline {
+                    self.karts.retain(|kart| !self.pending_clients.contains(kart.client_pk()));
+                    self.pending_clients.clear();
+                }
                 self.spectating_karts.retain(|_, karts| {
                     let retain = self.karts.len() + karts.len() > self.max_kart_count;
                     if !retain {
@@ -874,15 +886,23 @@ impl Room {
                     }
                     retain
                 });
-                if Instant::now() >= *deadline {
-                    self.karts.retain(|kart| !self.pending_clients.contains(kart.client_pk()));
-                    self.pending_clients.clear();
-                }
                 if self.karts.array_windows().any(|[k0, k1]| k0.client_pk() != k1.client_pk())
                     && self.pending_clients.is_empty()
                 {
-                    for kart in &mut self.karts {
+                    for (i, kart) in self.karts.iter_mut().enumerate() {
+                        if kart.start_index == MAX_ROOM_KART_COUNT as u8 {
+                            kart.start_index = (MAX_ROOM_KART_COUNT + i) as u8;
+                        }
                         kart.points = kart.mmr(self.mode_index);
+                    }
+                    for i in 0..self.karts.len() {
+                        while !self.karts.iter().any(|kart| kart.start_index == i as u8) {
+                            for kart in &mut self.karts {
+                                if kart.start_index > i as u8 {
+                                    kart.start_index -= 1;
+                                }
+                            }
+                        }
                     }
                     if self.has_teams() {
                         let deadline = Instant::now();
@@ -924,6 +944,7 @@ impl Room {
                     };
                     let course_index = self.rng.random_range(..self.pack.courses().len()) as u8;
                     let kart = ServerPollKart {
+                        start_index: kart.start_index,
                         kart_index,
                         character_ids,
                         kart_id,
@@ -1121,7 +1142,8 @@ impl Room {
                     batch.is_none()
                 });
                 if continuing {
-                    for result in results {
+                    for (i, result) in results.iter().enumerate() {
+                        self.karts[result.kart_index as usize].start_index = i as u8;
                         self.karts[result.kart_index as usize].points = result.points;
                     }
                     *match_index += 1;
@@ -1147,7 +1169,7 @@ impl Room {
             .karts
             .iter()
             .map(|kart| {
-                let players = kart.players().iter().map(super::player::Player::player).collect();
+                let players = kart.players().iter().map(player::Player::player).collect();
                 ServerKart {
                     local: 0,
                     players,
@@ -1174,7 +1196,7 @@ fn room_state(
         .iter()
         .map(|kart| {
             let local = (Some(kart.client_pk()) == client_pk).into();
-            let players = kart.players().iter().map(super::player::Player::player).collect();
+            let players = kart.players().iter().map(player::Player::player).collect();
             ServerKart { local, players, mmr: kart.mmr(room_state.mode_index), points: kart.points }
         })
         .collect();

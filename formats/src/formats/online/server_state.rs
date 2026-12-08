@@ -218,11 +218,13 @@ pub fn server_poll_state_ready() -> impl ComplexDataType {
 
 pub fn server_poll_kart() -> impl ComplexDataType {
     let kart_index: SimpleDataType<u8> = SimpleDataType::new();
+    let start_index: SimpleDataType<u8> = SimpleDataType::new();
     let character_ids = ArrayType::new(character_id(), KART_CHARACTER_COUNT, KART_CHARACTER_COUNT);
     let swapped: SimpleDataType<u8> = SimpleDataType::new();
     let course_index: SimpleDataType<u8> = SimpleDataType::new();
     StructType::new("ServerPollKart")
         .with_field("kart_index", kart_index)
+        .with_field("start_index", start_index)
         .with_field("character_ids", character_ids)
         .with_field("kart_id", kart_id())
         .with_field("swapped", swapped)
@@ -273,6 +275,11 @@ pub fn server_race_kart() -> impl ComplexDataType {
     let item_ids = ArrayType::new(item_id(), KART_CHARACTER_COUNT, KART_CHARACTER_COUNT);
     let item_event_counter: SimpleDataType<u8> = SimpleDataType::new();
     let item_events = ArrayType::new(item_event(), 0, MAX_ITEM_EVENT_COUNT);
+    let hit_counter: SimpleDataType<u16> = SimpleDataType::new();
+    let hit_kind: SimpleDataType<u8> = SimpleDataType::new();
+    let hit_kart: SimpleDataType<u8> = SimpleDataType::new();
+    let battle_counter: SimpleDataType<u16> = SimpleDataType::new();
+    let battle_state: SimpleDataType<u8> = SimpleDataType::new();
     let lap: SimpleDataType<u8> = SimpleDataType::new();
     let time: SimpleDataType<u32> = SimpleDataType::new();
     StructType::new("ServerRaceKart")
@@ -289,6 +296,11 @@ pub fn server_race_kart() -> impl ComplexDataType {
         .with_field("item_ids", item_ids)
         .with_field("item_event_counter", item_event_counter)
         .with_field("item_events", item_events)
+        .with_field("hit_counter", hit_counter)
+        .with_field("hit_kind", hit_kind)
+        .with_field("hit_kart", hit_kart)
+        .with_field("battle_counter", battle_counter)
+        .with_field("battle_state", battle_state)
         .with_field("lap", lap)
         .with_field("time", time)
 }

@@ -4,7 +4,7 @@ pub use crate::kart::region::Region;
 use heapless::Vec;
 
 use crate::crypto::PublicKey;
-use crate::formats::online::{MAX_KART_PLAYER_COUNT, ModeIndex};
+use crate::formats::online::{MAX_KART_PLAYER_COUNT, MAX_ROOM_KART_COUNT, ModeIndex};
 use crate::mmr;
 use crate::player::Player;
 
@@ -17,6 +17,7 @@ pub struct Kart {
     region: Region,
     platform: Platform,
     players: Vec<Player, MAX_KART_PLAYER_COUNT>,
+    pub start_index: u8,
     pub points: u16,
 }
 
@@ -27,7 +28,14 @@ impl Kart {
         platform: Platform,
         players: Vec<Player, MAX_KART_PLAYER_COUNT>,
     ) -> Self {
-        Self { client_pk, region, platform, players, points: 0 }
+        Self {
+            client_pk,
+            region,
+            platform,
+            players,
+            start_index: MAX_ROOM_KART_COUNT as u8,
+            points: 0,
+        }
     }
 
     pub const fn client_pk(&self) -> &PublicKey {
