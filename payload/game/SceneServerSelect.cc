@@ -276,9 +276,11 @@ bool SceneServerSelect::clientStateServer(const ClientStateServerReadInfo &readI
         bool updateIsAvailable = serverInfo.updateIsAvailable;
         Array<char, MaxMotdLength + 1> prevDesc = m_descs[i];
         Array<char, MaxMotdLength + 1> &desc = m_descs[i];
+        m_canContinue[i] = false;
         if (courseCount == m_writeInfo.raceCourses.count() + m_writeInfo.battleCourses.count() &&
                 motd) {
             desc = *motd;
+            m_canContinue[i] = true;
         } else if (protocolVersion && version && !versionIsCompatible) {
             snprintf(desc.values(), desc.count(), "%s%s (%u)", String(8), version->values(),
                     *protocolVersion);
@@ -318,7 +320,6 @@ bool SceneServerSelect::clientStateServer(const ClientStateServerReadInfo &readI
         } else {
             snprintf(playerCount.values(), playerCount.count(), "...");
         }
-        m_canContinue[i] = !!motd;
         m_canUpdate[i] = updateIsAvailable && !Platform::IsDolphin();
     }
     return true;
