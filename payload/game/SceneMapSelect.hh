@@ -33,8 +33,6 @@ private:
     void slideIn();
     void slideOut();
     void idle();
-    void moveUp();
-    void moveDown();
     void scrollUp();
     void scrollDown();
     void spin();
@@ -47,8 +45,6 @@ private:
     void stateSlideIn();
     void stateSlideOut();
     void stateIdle();
-    void stateMoveUp();
-    void stateMoveDown();
     void stateScrollUp();
     void stateScrollDown();
     void stateSpin();

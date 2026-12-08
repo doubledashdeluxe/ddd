@@ -308,11 +308,7 @@ void SceneMapSelect::slideIn() {
     }
     m_mainAnmTransformFrame = 0;
     m_selectAnmTransformFrame = 0;
-    if (m_mapIndex / ColumnCount == m_rowIndex) {
-        m_gridAnmTransformFrame = 11;
-    } else {
-        m_gridAnmTransformFrame = 10;
-    }
+    m_gridAnmTransformFrame = 0;
     m_thumbnailAnmTevRegKeyFrames.fill(1);
     m_nameAnmTransformFrame = raceInfo.isRace() ? 0 : 6;
     for (u32 i = 0; i < m_mapAlphas.count(); i++) {
@@ -337,11 +333,6 @@ void SceneMapSelect::slideIn() {
 
 void SceneMapSelect::slideOut() {
     MenuTitleLine::Instance()->lift();
-    if (m_mapIndex / ColumnCount == m_rowIndex) {
-        m_gridAnmTransformFrame = 21;
-    } else {
-        m_gridAnmTransformFrame = 0;
-    }
     m_loading = false;
     OSSendMessage(&m_queue, nullptr, OS_MESSAGE_NOBLOCK);
     m_state = &SceneMapSelect::stateSlideOut;
@@ -351,22 +342,10 @@ void SceneMapSelect::idle() {
     m_state = &SceneMapSelect::stateIdle;
 }
 
-void SceneMapSelect::moveUp() {
-    m_mapIndex -= ColumnCount;
-    m_gridAnmTransformFrame = 28;
-    m_state = &SceneMapSelect::stateMoveUp;
-}
-
-void SceneMapSelect::moveDown() {
-    m_mapIndex = Min(m_mapIndex + ColumnCount, m_mapCount - 1);
-    m_gridAnmTransformFrame = 22;
-    m_state = &SceneMapSelect::stateMoveDown;
-}
-
 void SceneMapSelect::scrollUp() {
     m_mapIndex -= ColumnCount;
     m_rowIndex--;
-    m_gridAnmTransformFrame = 39;
+    m_gridAnmTransformFrame = 17;
     m_mapAnmTransformFrames.rotateRight(ColumnCount);
     m_highlightAnmTransformFrames.rotateRight(ColumnCount);
     m_highlightAnmColorFrames.rotateRight(ColumnCount);
@@ -379,30 +358,18 @@ void SceneMapSelect::scrollUp() {
 
 void SceneMapSelect::scrollDown() {
     m_mapIndex = Min(m_mapIndex + ColumnCount, m_mapCount - 1);
-    m_gridAnmTransformFrame = 30;
+    m_gridAnmTransformFrame = 11;
     m_state = &SceneMapSelect::stateScrollDown;
 }
 
 void SceneMapSelect::spin() {
     m_spinFrame = 1;
     refreshSpin();
-    if (m_gridAnmTransformFrame > 21) {
-        m_gridAnmTransformFrame--;
-    }
     m_state = &SceneMapSelect::stateSpin;
 }
 
 void SceneMapSelect::selectIn() {
     m_selectAnmTransformFrame = 1;
-    if (m_mapIndex / ColumnCount == m_rowIndex) {
-        if (m_gridAnmTransformFrame > 21) {
-            m_gridAnmTransformFrame--;
-        }
-    } else {
-        if (m_gridAnmTransformFrame < 29) {
-            m_gridAnmTransformFrame++;
-        }
-    }
     for (u32 i = 0; i < m_thumbnailAnmTevRegKeyFrames.count(); i++) {
         u32 mapIndex = m_rowIndex * ColumnCount + i;
         m_thumbnailAnmTevRegKeyFrames[i] = mapIndex == m_mapIndex;
@@ -446,11 +413,7 @@ void SceneMapSelect::stateSlideIn() {
     if (m_mainAnmTransformFrame < 15) {
         m_mainAnmTransformFrame++;
         if (m_mainAnmTransformFrame <= 10) {
-            if (m_mapIndex / ColumnCount == m_rowIndex) {
-                m_gridAnmTransformFrame = 11 + m_mainAnmTransformFrame;
-            } else {
-                m_gridAnmTransformFrame = 10 - m_mainAnmTransformFrame;
-            }
+            m_gridAnmTransformFrame = m_mainAnmTransformFrame;
         } else {
             showArrows(0);
         }
@@ -465,11 +428,7 @@ void SceneMapSelect::stateSlideOut() {
         if (m_mainAnmTransformFrame >= 10) {
             hideArrows();
         } else {
-            if (m_mapIndex / ColumnCount == m_rowIndex) {
-                m_gridAnmTransformFrame = 11 + m_mainAnmTransformFrame;
-            } else {
-                m_gridAnmTransformFrame = 10 - m_mainAnmTransformFrame;
-            }
+            m_gridAnmTransformFrame = m_mainAnmTransformFrame;
         }
         if (m_isOnline) {
             if (m_nextScene == SceneType::CoursePoll) {
@@ -513,7 +472,7 @@ void SceneMapSelect::stateIdle() {
             if (m_mapIndex / ColumnCount == m_rowIndex) {
                 scrollUp();
             } else {
-                moveUp();
+                m_mapIndex -= ColumnCount;
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_DOWN) {
@@ -522,7 +481,7 @@ void SceneMapSelect::stateIdle() {
             if (m_mapIndex / ColumnCount == m_rowIndex + 1) {
                 scrollDown();
             } else {
-                moveDown();
+                m_mapIndex = Min(m_mapIndex + ColumnCount, m_mapCount - 1);
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_LEFT) {
@@ -542,26 +501,11 @@ void SceneMapSelect::stateIdle() {
     }
 }
 
-void SceneMapSelect::stateMoveUp() {
-    m_gridAnmTransformFrame--;
-    if (m_gridAnmTransformFrame == 21) {
-        idle();
-    }
-}
-
-void SceneMapSelect::stateMoveDown() {
-    m_gridAnmTransformFrame++;
-    if (m_gridAnmTransformFrame == 29) {
-        idle();
-    }
-}
-
 void SceneMapSelect::stateScrollUp() {
-    m_gridAnmTransformFrame++;
+    m_gridAnmTransformFrame--;
     showMaps(0);
     showArrows(0);
-    if (m_gridAnmTransformFrame == 46) {
-        m_gridAnmTransformFrame = 21;
+    if (m_gridAnmTransformFrame == 10) {
         idle();
     }
 }
@@ -570,9 +514,9 @@ void SceneMapSelect::stateScrollDown() {
     m_gridAnmTransformFrame++;
     showMaps(1);
     showArrows(1);
-    if (m_gridAnmTransformFrame == 37) {
+    if (m_gridAnmTransformFrame == 18) {
         m_rowIndex++;
-        m_gridAnmTransformFrame = 29;
+        m_gridAnmTransformFrame = 10;
         m_mapAnmTransformFrames.rotateLeft(ColumnCount);
         m_highlightAnmTransformFrames.rotateLeft(ColumnCount);
         m_highlightAnmColorFrames.rotateLeft(ColumnCount);
@@ -585,9 +529,6 @@ void SceneMapSelect::stateScrollDown() {
 }
 
 void SceneMapSelect::stateSpin() {
-    if (m_gridAnmTransformFrame > 21) {
-        m_gridAnmTransformFrame--;
-    }
     hideArrows();
     m_spinFrame++;
     bool isSpinning = m_spinFrame < 30;
@@ -616,15 +557,6 @@ void SceneMapSelect::stateSpin() {
 
 void SceneMapSelect::stateSelectIn() {
     m_selectAnmTransformFrame++;
-    if (m_mapIndex / ColumnCount == m_rowIndex) {
-        if (m_gridAnmTransformFrame > 21) {
-            m_gridAnmTransformFrame--;
-        }
-    } else {
-        if (m_gridAnmTransformFrame < 29) {
-            m_gridAnmTransformFrame++;
-        }
-    }
     showMaps(0);
     hideArrows();
     if (m_selectAnmTransformFrame == 9) {
