@@ -57,6 +57,7 @@ public:
                 u32 &courseSize) const = 0;
         virtual bool isDefault() const = 0;
         virtual bool isCustom() const = 0;
+        virtual u32 courseOrderIndex() const = 0;
 
     protected:
         Hash m_archiveHash;
@@ -71,6 +72,8 @@ public:
     u32 courseCount(bool isRace) const;
     const Course &course(bool isRace, u32 index) const;
 
+    void sortTracks();
+    void sortTracks(u8 sortOrder);
     static void Init();
     static CourseManager *Instance();
 
@@ -114,7 +117,8 @@ private:
 
     class DefaultCourse : public Course {
     public:
-        DefaultCourse(Hash archiveHash, u32 courseID, const char *thumbnail, const char *nameImage);
+        DefaultCourse(Hash archiveHash, u32 courseID, const char *thumbnail, const char *nameImage,
+                u32 courseOrderIndex);
         ~DefaultCourse() override;
 
         u32 musicID() const override;
@@ -130,11 +134,13 @@ private:
                 u32 &courseSize) const override;
         bool isDefault() const override;
         bool isCustom() const override;
+        u32 courseOrderIndex() const override;
 
     private:
         u32 m_courseID;
         const char *m_thumbnail;
         const char *m_nameImage;
+        u32 m_courseOrderIdx;
     };
 
     class CustomCourse : public Course {
@@ -157,6 +163,7 @@ private:
                 u32 &courseSize) const override;
         bool isDefault() const override;
         bool isCustom() const override;
+        u32 courseOrderIndex() const override;
 
     private:
         u32 m_musicID;
@@ -249,10 +256,15 @@ private:
     void hashPack(Pack &pack, CourseIndexComparator::Accessor access);
     void sortRacePackCoursesByName();
     void sortBattlePackCoursesByName();
+    void sortRacePackCoursesDefault();
+    void sortBattlePackCoursesDefault();
     void sortPackCoursesByHash(Ring<DefaultPack, DefaultPackCount> &defaultPacks,
             Ring<CustomPack, MaxCustomPackCount> &customPacks,
             CourseIndexComparator::Accessor access);
     void sortPackCoursesByName(Ring<DefaultPack, DefaultPackCount> &defaultPacks,
+            Ring<CustomPack, MaxCustomPackCount> &customPacks,
+            CourseIndexComparator::Accessor access);
+    void sortPackCoursesDefault(Ring<DefaultPack, DefaultPackCount> &defaultPacks,
             Ring<CustomPack, MaxCustomPackCount> &customPacks,
             CourseIndexComparator::Accessor access);
 
@@ -277,6 +289,8 @@ private:
     bool compareCourseIndicesByHash(const u32 &a, const u32 &b,
             CourseIndexComparator::Accessor access) const;
     bool compareCourseIndicesByName(const u32 &a, const u32 &b,
+            CourseIndexComparator::Accessor access) const;
+    bool compareCourseIndicesDefault(const u32 &a, const u32 &b,
             CourseIndexComparator::Accessor access) const;
 
     static u32 ConvertPackCount(bool isOnline, u32 packCount);
