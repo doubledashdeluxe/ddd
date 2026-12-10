@@ -831,6 +831,19 @@ n.build(
 )
 n.newline()
 
+indigo_out_files = []
+for src, name in [('boot.dol', 'default.dol'), ('opening.bnr', 'opening.bnr')]:
+    out_file = os.path.join('$builddir', 'ddd-indigo', name)
+    n.build(
+        out_file,
+        'cp',
+        os.path.join('$builddir', 'ddd', src),
+        implicit = '$cp',
+    )
+    indigo_out_files += [out_file]
+n.build('ddd-indigo', 'phony', indigo_out_files)
+n.newline()
+
 native_code_in_files = {
     'vendor': None,
     'portable': None,

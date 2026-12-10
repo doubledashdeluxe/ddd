@@ -23,6 +23,7 @@ cc00201c tfbl
 cc002024 bfbl
 cc002048 hsw
 cc00204a hsr
+cc00206c viclk
 cc00206e visel
 
 cc003000 intsr

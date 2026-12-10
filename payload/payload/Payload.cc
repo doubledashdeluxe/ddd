@@ -5,6 +5,7 @@
 #include "payload/DVDStorage.hh"
 #include "payload/DirCreator.hh"
 #include "payload/LogFile.hh"
+#include "payload/Mutex.hh"
 #include "payload/VirtualCard.hh"
 #include "payload/VirtualETH.hh"
 #include "payload/WUP028.hh"
@@ -14,6 +15,7 @@
 #include "payload/online/CubeReplayManager.hh"
 #include "payload/online/CubeServerManager.hh"
 
+#include <cube/Arena.hh>
 #include <cube/Clock.hh>
 #include <cube/CubeLogger.hh>
 #include <cube/Platform.hh>
@@ -21,6 +23,7 @@
 #include <cube/VirtualDI.hh>
 #include <cube/ios/Resource.hh>
 #include <cube/storage/EXISDStorage.hh>
+#include <cube/storage/GCLoaderStorage.hh>
 #include <cube/storage/Storage.hh>
 #include <cube/storage/USBStorage.hh>
 #include <cube/storage/WiiSDStorage.hh>
@@ -101,13 +104,26 @@ void Payload::Run(Context *context) {
         INFO("Initialized Wii SD storage.");
     }
 
+    if (context->hasGCLoaderStorage) {
+        Arena *arena = MEM1Arena::Instance();
+        void *buffer = arena->alloc(GCLoaderStorage::BufferSize, GCLoaderStorage::BufferAlignment);
+        Mutex *mutex = new (arena, 0x4) Mutex;
+        GCLoaderStorage *storage = new (arena, 0x4) GCLoaderStorage(mutex, buffer);
+        if (!storage->mount()) {
+            ERROR("Could not mount the GC Loader SD card. Retrying...");
+            do {
+                Clock::WaitMilliseconds(1000);
+            } while (!storage->mount());
+        }
+    }
+
     INFO("Initializing log file...");
     LogFile::Init();
     INFO("Initialized log file.");
 
     if (context->hasVirtualDI) {
         INFO("Initializing virtual disc...");
-        VirtualDI::Init();
+        VirtualDI::Init(context->hasGCLoaderStorage ? "gcloader:/games" : "main:/games");
         while (!VirtualDI::Mount()) {
             Clock::WaitMilliseconds(1000);
         }

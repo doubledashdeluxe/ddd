@@ -136,6 +136,7 @@ bool FATStorage::add() {
     FRESULT fResult = f_mount(&m_fs, fVolumePath.values(), 1);
     if (fResult != FR_OK) {
         DEBUG("Failed to mount the filesystem with error %u", fResult);
+        f_unmount(fVolumePath.values());
         s_volumes[m_volumeId] = nullptr;
         return false;
     }
@@ -239,21 +240,34 @@ bool FATStorage::convertPath(const char *path, Array<char, 256> &fPath) {
     return length < static_cast<s32>(fPath.count());
 }
 
-Array<FATStorage *, FF_VOLUMES> FATStorage::s_volumes(nullptr);
-
-extern "C" DSTATUS disk_status(BYTE /* pdrv */) {
-    return 0;
+bool FATStorage::isWriteProtected() const {
+    return false;
 }
 
-extern "C" DSTATUS disk_initialize(BYTE /* pdrv */) {
-    return 0;
+Array<FATStorage *, FF_VOLUMES> FATStorage::s_volumes(nullptr);
+
+extern "C" DSTATUS disk_status(BYTE pdrv) {
+    return FATStorage::s_volumes[pdrv]->isWriteProtected() ? STA_PROTECT : 0;
+}
+
+extern "C" DSTATUS disk_initialize(BYTE pdrv) {
+    return disk_status(pdrv);
 }
 
 extern "C" DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count) {
+    if (sector > 0xffffffff || (count && count - 1 > 0xffffffff - sector)) {
+        return RES_PARERR;
+    }
     return FATStorage::s_volumes[pdrv]->read(sector, count, buff) ? RES_OK : RES_ERROR;
 }
 
 extern "C" DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count) {
+    if (sector > 0xffffffff || (count && count - 1 > 0xffffffff - sector)) {
+        return RES_PARERR;
+    }
+    if (FATStorage::s_volumes[pdrv]->isWriteProtected()) {
+        return RES_WRPRT;
+    }
     return FATStorage::s_volumes[pdrv]->write(sector, count, buff) ? RES_OK : RES_ERROR;
 }
 

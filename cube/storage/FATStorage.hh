@@ -59,6 +59,8 @@ protected:
     bool rename(const char *srcPath, const char *dstPath) override;
     bool remove(const char *path, u32 mode) override;
 
+    virtual bool isWriteProtected() const;
+
     virtual u32 sectorSize() = 0;
     virtual bool read(u32 firstSector, u32 sectorCount, void *buffer) = 0;
     virtual bool write(u32 firstSector, u32 sectorCount, const void *buffer) = 0;
@@ -86,6 +88,8 @@ private:
 
     static Array<FATStorage *, FF_VOLUMES> s_volumes;
 
+    friend DSTATUS disk_status(BYTE pdrv);
+    friend DSTATUS disk_initialize(BYTE pdrv);
     friend DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count);
     friend DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count);
     friend DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff);

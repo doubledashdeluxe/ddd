@@ -6,6 +6,20 @@ It is currently in open beta. Backup your SD card and expect bugs!
 
 ## [Releases](https://github.com/doubledashdeluxe/ddd/releases)
 
+## GC Loader on GameCube
+
+1. Copy DDD's `boot.dol` into `/apps/ddd/` on the GC Loader SD card. Leave Swiss's `boot.iso` in place.
+2. Put an unmodified, full-size Mario Kart: Double Dash!! ISO next to the DOL as `data.iso` for Swiss to mount, or put it in `/games` for DDD to find.
+3. Launch `boot.dol` from Swiss. Set Swiss's **Apps Video Mode** to **480i** or **480p** for 60 Hz (480p requires compatible hardware). A 576-line PAL mode runs at 50 Hz; the DDD boot log reports the detected rate.
+
+DDD can use the same card for `/ddd` content, logs, and saves with either launch path. An EXI SD adapter, if present, still takes priority for `/ddd` data. Use GC Loader HW2 firmware 1.0.1 or later; on HW1, firmware 2.0.0 or later is required for writes.
+
+### Indigo Apps
+
+[Indigo](https://github.com/spencernorton/indigo) hides `boot.dol` from its Apps menu. Run `python3 build.py -- ddd-indigo`, then copy `build/ddd-indigo` to the SD card as `/apps/ddd-indigo`. The folder contains `default.dol` and `opening.bnr`, so Indigo shows **Double Dash Deluxe** in **Home › Apps**. You can also launch `default.dol` from the file browser in Indigo or Swiss.
+
+Keep the full-size MKDD ISO in `/games`, or put it beside `default.dol` as `data.iso` for Indigo to mount on GC Loader. For 60 Hz, select **480i** or **480p** in Indigo's **Apps Video Mode**. Update this side-by-side install by copying a newer build to the card; DDD's in-game updater targets `/apps/ddd`, not `/apps/ddd-indigo`.
+
 ## Building
 
 You need:

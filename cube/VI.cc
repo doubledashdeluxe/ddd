@@ -11,6 +11,7 @@
 #include "cube/Arena.hh"
 #include "cube/DCache.hh"
 #include "cube/Memory.hh"
+#include "cube/Platform.hh"
 
 #include <portable/Align.hh>
 
@@ -24,6 +25,7 @@ extern "C" volatile u32 tfbl;
 extern "C" volatile u32 bfbl;
 extern "C" volatile u16 hsw;
 extern "C" volatile u16 hsr;
+extern "C" volatile u16 viclk;
 extern "C" volatile u16 visel;
 
 const VI::Color VI::Color::Black = {16, 128, 16, 128};
@@ -31,6 +33,10 @@ const VI::Color VI::Color::White = {255, 128, 255, 128};
 
 bool VI::isProgressive() const {
     return m_isProgressive;
+}
+
+bool VI::isPal50Hz() const {
+    return m_isPal50Hz;
 }
 
 u16 VI::getXFBWidth() const {
@@ -85,10 +91,17 @@ VI *VI::Instance() {
 }
 
 VI::VI() {
-    bool isNtsc = (dcr >> 8 & 3) == 0;
-    m_isProgressive = isNtsc && (visel & 1 || dcr & 4);
+    u16 displayConfig = dcr;
+    u32 format = displayConfig >> 8 & 3;
+    bool isHardwareGameCube = Platform::IsGameCube() && !Platform::IsDolphin();
+    m_isPal50Hz = isHardwareGameCube ? format == 1 : format != 0;
+    if (isHardwareGameCube) {
+        m_isProgressive = format == 0 && (viclk & 1);
+    } else {
+        m_isProgressive = format == 0 && (visel & 1 || displayConfig & 4);
+    }
     m_xfbWidth = 608;
-    m_xfbHeight = isNtsc ? 448 : 538;
+    m_xfbHeight = m_isPal50Hz ? 538 : 448;
     m_xfbSize = m_xfbHeight * AlignUp(m_xfbWidth, 16) * sizeof(u16);
     m_xfb = reinterpret_cast<u32 *>(0xc0360000);
     for (u16 y = 0; y < m_xfbHeight; y++) {
@@ -96,11 +109,11 @@ VI::VI() {
             writeToXFB(x, y, Color::Black);
         }
     }
-    vtr = (m_xfbHeight << 3 | (5 + isNtsc) << 0) << m_isProgressive;
+    vtr = (m_xfbHeight << 3 | (6 - m_isPal50Hz) << 0) << m_isProgressive;
     if (m_isProgressive) {
         vto = 0x26 << 16 | 0x50;
         vte = 0x26 << 16 | 0x50;
-    } else if (isNtsc) {
+    } else if (!m_isPal50Hz) {
         vto = 0x13 << 16 | 0x28;
         vte = 0x12 << 16 | 0x29;
     } else {
@@ -108,10 +121,16 @@ VI::VI() {
         vte = 0x12 << 16 | 0x36;
     }
     hsw = m_xfbWidth << 4 | m_xfbWidth >> (3 + m_isProgressive);
-    hsr = isNtsc ? 0x10ea : 0x10e9;
+    hsr = m_isPal50Hz ? 0x10e9 : 0x10ea;
     tfbl = 1 << 28 | Memory::UncachedToPhysical(m_xfb) >> 5;
     bfbl = 1 << 28 | Memory::UncachedToPhysical(m_xfb + (m_xfbWidth / 2) * !m_isProgressive) >> 5;
-    videoMode = !isNtsc;
+    if (!isHardwareGameCube) {
+        videoMode = m_isPal50Hz;
+    } else if (format != 0 || m_isProgressive || (videoMode != 1 && videoMode != 5)) {
+        videoMode = format == 3 ? 0 : format;
+    } else {
+        videoMode = 1;
+    }
 }
 
 VI *VI::s_instance = nullptr;
