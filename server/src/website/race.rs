@@ -161,7 +161,11 @@ fn write_kart_tr(
     let point_diff = i32::from(kart.result_points) - i32::from(kart.points);
     tr.element("td")?.content(format_args!("{point_diff:+}"))?;
 
-    tr.element("td")?.content(format_args!("{} pts", kart.result_points))?;
+    if race.host_pk.is_some() {
+        tr.element("td")?.content(format_args!("{} pts", kart.result_points))?;
+    } else {
+        tr.element("td")?.content(format_args!("{} MMR", kart.result_points))?;
+    }
 
     for character in kart.characters {
         link::write("td", "rankings/characters", character, &mut tr, path_printer)?;
@@ -198,13 +202,18 @@ fn write_team_table(race: &Race, body: &mut Children<impl Write>) -> Result {
     let mut table = table.children()?;
 
     for (rank, team) in race.teams().iter().enumerate() {
-        write_team_tr(rank, team, &mut table)?;
+        write_team_tr(race, rank, team, &mut table)?;
     }
 
     table.finish()
 }
 
-fn write_team_tr(rank: usize, team: &Team, table: &mut Children<impl Write>) -> Result {
+fn write_team_tr(
+    race: &Race,
+    rank: usize,
+    team: &Team,
+    table: &mut Children<impl Write>,
+) -> Result {
     let mut tr = table.element("tr")?;
     tr.attribute("class")?.value(format_args!("team-{}", team.team))?;
     let mut tr = tr.children()?;
@@ -219,9 +228,13 @@ fn write_team_tr(rank: usize, team: &Team, table: &mut Children<impl Write>) -> 
     };
     tr.element("td")?.content(format_args!("{name} Team"))?;
 
-    tr.element("td")?.content(format_args!("{:+}", team.point_diff))?;
+    if race.host_pk.is_some() {
+        tr.element("td")?.content(format_args!("{:+}", team.point_diff))?;
 
-    tr.element("td")?.content(format_args!("{} pts", team.points))?;
+        tr.element("td")?.content(format_args!("{} pts", team.points))?;
+    } else {
+        tr.element("td")?.content(format_args!("{} pts", team.point_diff))?;
+    }
 
     tr.finish()
 }

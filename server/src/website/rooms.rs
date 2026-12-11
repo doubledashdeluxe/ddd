@@ -128,11 +128,13 @@ fn write_tr(
         td.finish()?;
     }
 
-    tr.element("td")?.content(format_args!("{} pts", kart.points))?;
-
     if let Some(host_pk) = room.host_pk() {
+        tr.element("td")?.content(format_args!("{} pts", kart.points))?;
+
         let role = if kart.client_pk() == host_pk { "Host" } else { "" };
         tr.element("td")?.content(role)?;
+    } else {
+        tr.element("td")?.content(format_args!("{} MMR", kart.points))?;
     }
 
     link::write("td", "rankings/regions", kart.region(), &mut tr, path_printer)?;

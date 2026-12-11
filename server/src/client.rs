@@ -14,6 +14,7 @@ use crate::formats::online::*;
 use crate::formats::version;
 use crate::frequency::Frequency;
 use crate::kart::{Kart, Platform, Region};
+use crate::mmr::Mmr;
 use crate::pack::Pack;
 use crate::player::{Name, Player};
 use crate::room::Room;
@@ -439,7 +440,8 @@ impl Client {
                             mmrs[j]
                                 .iter()
                                 .find(|(mode_index, _)| **mode_index as usize == i)
-                                .map_or(0, |(_, mmr)| *mmr)
+                                .map_or_default(|(_, mmr)| *mmr)
+                                .mmr()
                         })
                         .collect();
                     ServerMode { mmrs, player_count: mode_player_counts[i] as u16 }
@@ -551,7 +553,7 @@ enum State {
     },
     Mode {
         identity: Identity,
-        mmrs: Vec<LinearMap<ModeIndex, u16, MODE_INDEX_COUNT>, MAX_CLIENT_PLAYER_COUNT>,
+        mmrs: Vec<LinearMap<ModeIndex, Mmr, MODE_INDEX_COUNT>, MAX_CLIENT_PLAYER_COUNT>,
     },
     Pack {
         identity: Identity,

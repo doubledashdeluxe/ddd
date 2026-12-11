@@ -558,7 +558,8 @@ void Result2D::setOnlineMatch() {
         }
         m_gpPointScreens[i]->m_isVisible = true;
         char plusText[5];
-        s32 count = snprintf(plusText, Count(plusText), "%+" PRId32, pointDiffs[i]);
+        s32 pointDiff = Clamp<s32>(pointDiffs[i], -999, 999);
+        s32 count = snprintf(plusText, Count(plusText), "%+" PRId32, pointDiff);
         s32 maxCount = onlineInfo.m_roomType == RoomType::Worldwide ? 4 : 3;
         count = Clamp<s32>(count, 0, maxCount);
         u32 offset = maxCount - count;

@@ -131,6 +131,7 @@ dependencies = [
  "serde",
  "serde_json",
  "signal-hook",
+ "skillratings",
  "ureq",
  "yansi",
  "yazi",
@@ -624,6 +625,15 @@ checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
 dependencies = [
  "errno",
  "libc",
+]
+
+[[package]]
+name = "skillratings"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c75de08172202434c042e1054be14b05e57687f0a9ab8753f392d6501734f12a"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

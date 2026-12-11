@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::base64;
 use crate::crypto::PublicKey;
 use crate::formats::online::*;
+use crate::results;
 
 mod kart;
 mod player;
@@ -62,9 +63,12 @@ impl Race {
         let mut teams: Vec<_, _> =
             (0..=team_count).map(|team| Team { team, point_diff: 0, points: 0 }).collect();
         for kart in &self.karts {
-            let point_diff = i32::from(kart.result_points) - i32::from(kart.points);
+            let point_diff: i32 =
+                results::POINTS[self.karts.len() - 2][kart.result_index as usize].into();
             teams[kart.team as usize].point_diff += point_diff;
-            teams[kart.team as usize].points += kart.result_points;
+            if self.host_pk.is_some() {
+                teams[kart.team as usize].points += kart.result_points;
+            }
         }
         teams.sort_unstable_by_key(|team| (Reverse(team.point_diff), team.points, team.team));
         teams

@@ -288,7 +288,7 @@ impl Room {
     }
 
     pub fn room_state(&self, client_pk: &PublicKey) -> ServerRoomStateMain {
-        room_state(&self.karts, self.room_state.clone(), Some(client_pk))
+        room_state(self.has_host(), &self.karts, self.room_state.clone(), Some(client_pk))
     }
 
     pub const fn has_team_state(&self) -> bool {
@@ -872,6 +872,7 @@ impl Room {
             .values()
             .flat_map(|karts| karts.iter().map(|kart| kart.players().len()))
             .sum();
+        let team_count = self.team_count();
 
         match &mut self.state {
             State::Room { deadline, .. } if self.host_pk.is_none() => {
@@ -998,7 +999,14 @@ impl Room {
                     *end_frame = (*end_frame).min(frame.saturating_add(30 * 60));
                 }
                 if batch.is_none() && frame >= *end_frame + 5 * 60 {
-                    *results = results::compute(&self.karts, karts);
+                    *results = results::compute(
+                        self.host_pk.is_some(),
+                        &mut self.karts,
+                        team_count,
+                        self.mode_index,
+                        team_state.as_ref(),
+                        karts,
+                    );
                     let match_end = Timestamp::now();
                     let match_duration =
                         match_end.duration_since(*match_start).try_into().unwrap_or_default();
@@ -1017,7 +1025,7 @@ impl Room {
                                 profile: player.profile,
                                 number: 0,
                                 name: player.name,
-                                mmr: *player.mmrs.get(&self.mode_index).unwrap_or(&0),
+                                mmr: player.mmrs.get(&self.mode_index).copied().unwrap_or_default(),
                             })
                             .collect();
                         let team =
@@ -1096,10 +1104,16 @@ impl Room {
                         end: match_end,
                         version: Version::current(),
                     };
+                    let room_state = room_state(
+                        self.host_pk.is_some(),
+                        &self.karts,
+                        self.room_state.clone(),
+                        None,
+                    );
                     *batch = Some(Batch {
                         clients: LinearMap::new(),
                         inputs: heapless::Vec::new(),
-                        room_state: room_state(&self.karts, self.room_state.clone(), None),
+                        room_state,
                         team_state: team_state.clone(),
                         poll_state: poll_state.clone(),
                         race_states: states.clone(),
@@ -1170,12 +1184,9 @@ impl Room {
             .iter()
             .map(|kart| {
                 let players = kart.players().iter().map(player::Player::player).collect();
-                ServerKart {
-                    local: 0,
-                    players,
-                    mmr: kart.mmr(self.mode_index()),
-                    points: kart.points,
-                }
+                let mmr = kart.mmr(self.mode_index());
+                let points = if self.has_host() { kart.points } else { mmr };
+                ServerKart { local: 0, players, mmr, points }
             })
             .collect();
         self.room_state.spectator_count = self.spectator_count as u16;
@@ -1188,6 +1199,7 @@ impl Room {
 }
 
 fn room_state(
+    has_host: bool,
     karts: &[Kart],
     mut room_state: ServerRoomStateMain,
     client_pk: Option<&PublicKey>,
@@ -1197,7 +1209,9 @@ fn room_state(
         .map(|kart| {
             let local = (Some(kart.client_pk()) == client_pk).into();
             let players = kart.players().iter().map(player::Player::player).collect();
-            ServerKart { local, players, mmr: kart.mmr(room_state.mode_index), points: kart.points }
+            let mmr = kart.mmr(room_state.mode_index);
+            let points = if has_host { kart.points } else { mmr };
+            ServerKart { local, players, mmr, points }
         })
         .collect();
     room_state

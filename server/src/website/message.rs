@@ -3,6 +3,7 @@ use heapless::Vec;
 use crate::formats::online::*;
 use crate::storage::{Player, Race, Stats};
 
+#[expect(clippy::large_enum_variant)]
 #[derive(Debug)]
 pub enum Message {
     Batch(Batch),

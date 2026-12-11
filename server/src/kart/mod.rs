@@ -59,6 +59,10 @@ impl Kart {
     }
 
     pub fn mmr(&self, mode_index: ModeIndex) -> u16 {
-        mmr::mmr(self.players.iter().map(|player| *player.mmrs.get(&mode_index).unwrap_or(&0)))
+        let mmrs = self
+            .players
+            .iter()
+            .map(|player| player.mmrs.get(&mode_index).copied().unwrap_or_default().mmr());
+        mmr::mmr(mmrs)
     }
 }

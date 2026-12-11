@@ -52,7 +52,10 @@ impl<'a> Race<'a> {
             Fields::FreeForAll(course_field, players_field)
         } else {
             let teams = race.teams();
-            let teams_field = TeamsField { name: "Teams", value: TeamsValue { teams } };
+            let teams_field = TeamsField {
+                name: "Teams",
+                value: TeamsValue { has_host: race.host_pk.is_some(), teams },
+            };
             Fields::Teams(course_field, players_field, teams_field)
         };
         let footer_text = FooterText {
@@ -246,6 +249,7 @@ struct TeamsField {
 }
 
 struct TeamsValue {
+    has_host: bool,
     teams: Vec<Team, MAX_TEAM_COUNT>,
 }
 
@@ -263,7 +267,11 @@ impl Display for TeamsValue {
 
             write!(f, "{} ", team_emoji(team.team))?;
 
-            write!(f, "{:+point_diff_width$} {:points_width$}`", team.point_diff, team.points)?;
+            if self.has_host {
+                write!(f, "{:+point_diff_width$} {:points_width$}`", team.point_diff, team.points)?;
+            } else {
+                write!(f, "{:point_diff_width$}`", team.point_diff)?;
+            }
         }
 
         Ok(())

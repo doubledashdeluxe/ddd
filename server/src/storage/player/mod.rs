@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::base64;
 use crate::crypto::PublicKey;
 use crate::formats::online::{MODE_INDEX_COUNT, ModeIndex};
+use crate::mmr::Mmr;
 use crate::player::Name;
 
 mod id;
@@ -21,7 +22,7 @@ pub struct Player {
     pub client_pk: PublicKey,
     pub profile: u8,
     pub name: Name,
-    pub mmrs: LinearMap<ModeIndex, u16, MODE_INDEX_COUNT>,
+    pub mmrs: LinearMap<ModeIndex, Mmr, MODE_INDEX_COUNT>,
     #[serde(rename = "match_count")]
     pub race_count: u64,
     #[serde(with = "required")]

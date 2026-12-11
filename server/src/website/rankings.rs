@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::HashMap;
+use std::collections::hash_map::{Entry, HashMap};
 use std::fmt::{self, Display, Result, Write};
 
 use jiff::civil::Date;
@@ -28,6 +28,7 @@ pub struct Rankings {
     versions: CounterRanking<Version, u64>,
     regions: CounterRanking<Region, u64>,
     platforms: CounterRanking<Platform, u64>,
+    player_latest_races: [HashMap<u64, u64>; MODE_INDEX_COUNT],
     player_mmrs: [Sorted<u64, Reverse<u16>>; MODE_INDEX_COUNT],
     player_races: CounterRanking<u64, u64>,
     player_times: CounterRanking<u64, Duration>,
@@ -56,6 +57,15 @@ impl Rankings {
             self.regions.add(now, date, kart.region, 1);
             self.platforms.add(now, date, kart.platform.clone(), 1);
             for player in &kart.players {
+                let latest_races = &mut self.player_latest_races[race.mode as usize];
+                match latest_races.entry(player.number) {
+                    Entry::Occupied(o) if *o.get() >= race.number => (),
+                    e => {
+                        e.insert_entry(race.number);
+                        let mmrs = &mut self.player_mmrs[race.mode as usize];
+                        mmrs.modify(player.number, |mmr| mmr.0 = player.mmr.mmr());
+                    }
+                }
                 self.player_races.add(now, date, player.number, 1);
                 self.player_times.add(now, date, player.number, duration);
             }
