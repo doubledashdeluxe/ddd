@@ -8,6 +8,7 @@
 #include "game/SequenceApp.hh"
 #include "game/System.hh"
 #include "game/SystemRecord.hh"
+#include "payload/CourseManager.hh"
 
 #include <jsystem/J2DAnmLoaderDataBase.hh>
 #include <jsystem/J2DPicture.hh>
@@ -329,6 +330,8 @@ void SceneOption::calc() {
     const char *aspectRatioValueNames[] = {"Auto", "43", "1914", "32", "1610", "169", "3821",
             "219"};
     refreshOption(Option::AspectRatio, aspectRatioValueNames);
+    const char *courseSelectionOrderNames[] = {"Default", "AtoZ"};
+    refreshOption(Option::CourseSelectionOrder, courseSelectionOrderNames);
 
     m_backgroundScreen.animation();
     m_mainScreen.animation();
@@ -533,6 +536,7 @@ void SceneOption::readOptions() {
         m_savedValues[Option::P1RearView + i] = (systemRecord.m_rearViewButtons >> (3 * i)) % 8;
     }
     m_savedValues[Option::AspectRatio] = systemRecord.m_aspectRatio;
+    m_savedValues[Option::CourseSelectionOrder] = systemRecord.m_courseSelectionOrder;
 
     m_unsavedValues = m_savedValues;
 }
@@ -558,6 +562,10 @@ void SceneOption::writeOptions() {
         systemRecord.m_rearViewButtons |= m_unsavedValues[Option::P1RearView + i] << (3 * i);
     }
     systemRecord.m_aspectRatio = m_unsavedValues[Option::AspectRatio];
+    if (systemRecord.m_courseSelectionOrder != m_unsavedValues[Option::CourseSelectionOrder]) {
+        CourseManager::Instance()->sortTracks(m_unsavedValues[Option::CourseSelectionOrder]);
+    }
+    systemRecord.m_courseSelectionOrder = m_unsavedValues[Option::CourseSelectionOrder];
 
     m_savedValues = m_unsavedValues;
 }
@@ -663,6 +671,6 @@ void SceneOption::hideArrows() {
     }
 }
 
-const u32 SceneOption::ValueCounts[Option::Count] = {3, 21, 2, 2, 4, 10, 8, 8, 8, 8, 8};
+const u32 SceneOption::ValueCounts[Option::Count] = {3, 21, 2, 2, 4, 10, 8, 8, 8, 8, 8, 2};
 const char *const SceneOption::EntryNames[Entry::Count] = {"Sd", "BGM", "Rm", "Gh", "Is", "Lp",
-        "Re1", "Re2", "Re3", "Re4", "As", "ReTtl"};
+        "Re1", "Re2", "Re3", "Re4", "As", "Crs", "ReTtl"};
