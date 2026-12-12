@@ -735,6 +735,8 @@
 80337fe8 KartSelectionSoundIDs__20SceneCharacterSelect
 80338234 KartIDs__20SceneCharacterSelect
 80338288 KartStars__20SceneCharacterSelect
+8033c0b8 CourseData__17SceneCourseSelect
+8033c878 MapData__14SceneMapSelect
 
 80346c20 LanguageNames__10KartLocale
 80347af8 __vt__7JKRAram

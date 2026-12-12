@@ -28,7 +28,8 @@ private:
             P3RearView = 8,
             P4RearView = 9,
             AspectRatio = 10,
-            Count = 11,
+            CourseSelectionOrder = 11,
+            Count = 12,
         };
 
     private:
