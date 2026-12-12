@@ -44,6 +44,40 @@ bool KartItem::isMyItem() const {
     return item && item->getKind() == ItemID::Chomp && REPLACED(isMyItem)();
 }
 
+void KartItem::doOtherAnime() {
+    const KartCtrl *kartCtrl = KartCtrl::Instance();
+    u32 index = m_body->getIndex();
+    KartPad *kartPad = kartCtrl->getKartPad(index);
+    u32 goldenMushroomFrame = kartPad->m_goldenMushroomFrame;
+
+    REPLACED(doOtherAnime)();
+
+    if (!SequenceInfo::Instance().m_isOnline) {
+        return;
+    }
+
+    if (OnlineInfo::Instance().m_roomType != RoomType::Worldwide) {
+        return;
+    }
+
+    if (kartPad->m_goldenMushroomFrame != goldenMushroomFrame) {
+        return;
+    }
+
+    if (!kartPad->m_hasGoldenMushroom) {
+        return;
+    }
+
+    if (kartPad->m_goldenMushroomFrame != 0) {
+        kartPad->m_goldenMushroomFrame--;
+        return;
+    }
+
+    m_body->m_itemThrow = false;
+    kartPad->m_hasGoldenMushroom = false;
+    kartPad->m_goldenMushroom->setStateDisappear(true);
+}
+
 void KartItem::doTandemItemAnime() {
     RaceClient *raceClient = RaceClient::Instance();
     u32 index = m_body->getIndex();

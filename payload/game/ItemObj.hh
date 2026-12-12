@@ -20,6 +20,7 @@ public:
     u32 getState() const;
     bool isSuccessionItem() const;
     s32 getSuccessionItemNum() const;
+    void setStateDisappear(bool r4);
     void setStateForceDisappear();
 
 protected:
