@@ -17,6 +17,7 @@
 #include <cube/VirtualDI.hh>
 #include <cube/ios/Resource.hh>
 #include <cube/storage/EXISDStorage.hh>
+#include <cube/storage/GCLoaderStorage.hh>
 #include <cube/storage/Storage.hh>
 #include <cube/storage/USBStorage.hh>
 #include <cube/storage/WiiSDStorage.hh>
@@ -76,6 +77,13 @@ Channel::PayloadEntryFunc Channel::Run(Context *context) {
     Console::Init(VI::Instance());
     CubeLogger::Init();
     INFO("Double Dash Deluxe Channel [%s]", Version);
+    if (Platform::IsGameCube() && !Platform::IsDolphin()) {
+        if (VI::Instance()->isPal50Hz()) {
+            INFO("Video: 50 Hz. Select a 480-line Apps Video Mode in your launcher for 60 Hz.");
+        } else {
+            INFO("Video: 60 Hz (%s).", VI::Instance()->isProgressive() ? "480p" : "480i");
+        }
+    }
 
     if (!Platform::IsGameCube()) {
         if (iosVersion >> 16 != 58 && iosVersion >> 16 != 59) {
@@ -206,10 +214,33 @@ Channel::PayloadEntryFunc Channel::Run(Context *context) {
 }
 
 void Channel::RunApploader(Context *context) {
+    context->hasGCLoaderStorage = false;
+    bool tryGCLoader = Platform::IsGameCube() && !Platform::IsDolphin();
     while (true) {
         if (RunApploaderFromVirtualDI()) {
             context->hasVirtualDI = true;
             return;
+        }
+        if (tryGCLoader) {
+            tryGCLoader = false;
+            alignas(GCLoaderStorage::BufferAlignment) static u8 buffer[GCLoaderStorage::BufferSize];
+            GCLoaderStorage storage(nullptr, buffer);
+            if (storage.mount()) {
+                if (DI::ReadDiscID() && DiscID::IsValid() && Apploader::Run(DI::Read)) {
+                    INFO("Using the disc image already mounted on GC Loader.");
+                    context->hasVirtualDI = false;
+                    context->hasGCLoaderStorage = true;
+                    return;
+                }
+                if (VirtualDI::Mount("gcloader:/games") && Apploader::Run(VirtualDI::Read)) {
+                    context->hasVirtualDI = true;
+                    context->hasGCLoaderStorage = true;
+                    return;
+                }
+            }
+            if (storage.hasTimedOut()) {
+                DI::Reset();
+            }
         }
         if (DI::ReadDiscID()) {
             const char *gameID = DiscID::Get().gameID;

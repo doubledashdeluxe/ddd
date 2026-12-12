@@ -6,6 +6,7 @@
 struct Context {
     u32 iosVersion;
     bool hasVirtualDI;
+    bool hasGCLoaderStorage;
     void *commonArchive;
     u32 commonArchiveSize;
     void *localizedArchive;
