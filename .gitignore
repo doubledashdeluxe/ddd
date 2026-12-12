@@ -6,3 +6,5 @@ run
 target
 tools/cw
 tools/llvm
+.idea
+.vscode
