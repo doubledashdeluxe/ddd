@@ -552,8 +552,8 @@ void CourseManager::addDefaultRaceCourses() {
     for (u32 i = 0; i < DefaultRaceCourseCount; i++) {
         DEBUG("Adding default race course 0x%02x...", SceneCourseSelect::CourseData[i].courseID);
         DefaultCourse course(archiveHashes[i], SceneCourseSelect::CourseData[i].courseID,
-                SceneCourseSelect::CourseData[i].copName, SceneCourseSelect::CourseData[i].coName,
-                i);
+                SceneCourseSelect::CourseData[i].thumbnail,
+                SceneCourseSelect::CourseData[i].nameImage, i);
         m_defaultRaceCourses.pushBack(course);
     }
 }
@@ -589,7 +589,7 @@ void CourseManager::addDefaultBattleCourses() {
     for (u32 i = 0; i < DefaultBattleCourseCount; i++) {
         DEBUG("Adding default battle course 0x%02x...", SceneMapSelect::MapData[i].courseID);
         DefaultCourse course(archiveHashes[i], SceneMapSelect::MapData[i].courseID,
-                SceneMapSelect::MapData[i].copName, SceneMapSelect::MapData[i].coName, i);
+                SceneMapSelect::MapData[i].thumbnail, SceneMapSelect::MapData[i].nameImage, i);
         m_defaultBattleCourses.pushBack(course);
     }
 }
