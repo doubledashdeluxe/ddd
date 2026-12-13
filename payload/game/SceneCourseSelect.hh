@@ -7,11 +7,10 @@
 
 class SceneCourseSelect : public Scene {
 public:
-    // Copied from the decomp
     struct CourseData {
         u32 courseID;
-        const char *coName;
-        const char *copName;
+        const char *nameImage;
+        const char *thumbnail;
     };
 
     SceneCourseSelect(JKRArchive *archive, JKRHeap *heap);
