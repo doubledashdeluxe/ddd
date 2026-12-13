@@ -1,3 +1,5 @@
+use skillratings::weng_lin::WengLinRating;
+
 use crate::formats::online::ModeIndex;
 use crate::storage::{Player, Race};
 use crate::website::backend::Backend;
@@ -12,9 +14,12 @@ pub fn write(race: &Race, player: &Player, backend: &mut impl Backend) {
 
         ul.element("li")?.content(format_args!("Profile: {}", player.profile))?;
 
-        for mode_index in ModeIndex::VARIANTS {
-            let Some(mmr) = player.mmrs.get(&mode_index) else { continue };
-            ul.element("li")?.content(format_args!("{mode_index} MMR: {mmr}"))?;
+        for mode in ModeIndex::VARIANTS {
+            let Some(mmr) = player.mmrs.get(&mode) else { continue };
+            ul.element("li")?.content(format_args!("{mode} MMR: {mmr}"))?;
+            let WengLinRating { rating, uncertainty } = mmr.0;
+            ul.element("li")?.content(format_args!("{mode} rating: {rating:.2}"))?;
+            ul.element("li")?.content(format_args!("{mode} uncertainty: {uncertainty:.2}"))?;
         }
 
         ul.element("li")?.content(format_args!("Matches: {}", player.race_count))?;
