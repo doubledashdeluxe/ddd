@@ -24,11 +24,10 @@ public:
     void draw() override;
     void calc() override;
 
-    // Copied from the decomp
     struct MapData {
         u32 courseID;
-        const char *coName;
-        const char *copName;
+        const char *thumbnail;
+        const char *nameImage;
     };
 
     static const MapData MapData[16];
