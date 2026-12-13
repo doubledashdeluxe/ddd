@@ -115,7 +115,9 @@ void ScenePackSelect::init() {
         }
     }
 
-    if (CourseManager::Instance()->lock()) {
+    CourseManager *courseManager = CourseManager::Instance();
+    if (courseManager->lock()) {
+        courseManager->sortTracks();
         slideIn();
     } else {
         wait();
@@ -367,7 +369,9 @@ void ScenePackSelect::nextScene() {
 }
 
 void ScenePackSelect::stateWait() {
-    if (CourseManager::Instance()->lock()) {
+    CourseManager *courseManager = CourseManager::Instance();
+    if (courseManager->lock()) {
+        courseManager->sortTracks();
         slideIn();
     }
 }

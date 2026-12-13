@@ -124,7 +124,9 @@ void SceneServerSelect::init() {
     }
     m_writeInfo.kartCount = sequenceInfo.m_statusCount;
 
-    if (CubeServerManager::Instance()->lock() && CourseManager::Instance()->lock()) {
+    CourseManager *courseManager = CourseManager::Instance();
+    if (CubeServerManager::Instance()->lock() && courseManager->lock()) {
+        courseManager->sortTracks();
         slideIn();
     } else {
         wait();
@@ -399,7 +401,9 @@ void SceneServerSelect::nextScene() {
 }
 
 void SceneServerSelect::stateWait() {
-    if (CubeServerManager::Instance()->lock() && CourseManager::Instance()->lock()) {
+    CourseManager *courseManager = CourseManager::Instance();
+    if (CubeServerManager::Instance()->lock() && courseManager->lock()) {
+        courseManager->sortTracks();
         slideIn();
     }
 }

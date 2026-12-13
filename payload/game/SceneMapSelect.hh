@@ -24,6 +24,15 @@ public:
     void draw() override;
     void calc() override;
 
+    // Copied from the decomp
+    struct MapData {
+        u32 courseID;
+        const char *coName;
+        const char *copName;
+    };
+
+    static const MapData MapData[16];
+
 private:
     typedef void (SceneMapSelect::*State)();
 

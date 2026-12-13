@@ -308,7 +308,7 @@ void SceneReplay::nextScene() {
 }
 
 void SceneReplay::stateWait() {
-    if (CourseManager::Instance()->lock()) {
+    if (CubeReplayManager::Instance()->lock() && CourseManager::Instance()->lock()) {
         slideIn();
     }
 }
