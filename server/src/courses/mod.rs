@@ -15,6 +15,7 @@ use crate::base64;
 use crate::dir_entry;
 
 mod course;
+mod courses;
 
 #[derive(Debug)]
 pub struct Courses(HashMap<[u8; 32], Course>);
@@ -51,35 +52,13 @@ impl Courses {
 
 impl Default for Courses {
     fn default() -> Self {
-        let courses = [
-            ("Baby Park", "Nintendo", "3kbQWOMqTqeF2tagQfnKR0tJZTMcyrA8vxQoydXdCKA="),
-            ("Block City", "Nintendo", "KauvV96GcRWraa8bPVt1SyYLhI2h3zlz1ycsfVXx1l0="),
-            ("Bowser's Castle", "Nintendo", "_OKXDagQxcVqXyJ9SIi61m6HwQOQOYczj_P0bSy_E1Y="),
-            ("Cookie Land", "Nintendo", "-A2p18LIETFRJIcseNfU2LjG-SvMXYm7kF07benpH3c="),
-            ("DK Mountain", "Nintendo", "a_hiKemNcddN794dOxdL3EICKLxu8MhBznMpkwZm1a4="),
-            ("Daisy Cruiser", "Nintendo", "HahnEFNmYXnUDQrNpykdwCLR9bpc5vMfjnBDYq-LDp0="),
-            ("Dino Dino Jungle", "Nintendo", "VnlSQvx3dYato9SZ8q7yftgenPoSHdvDxS0u9bA0ER0="),
-            ("Dry Dry Desert", "Nintendo", "co6PQ0Q_3R4dLNiClhAFQpuRP38RLDzVV3hxnXufub4="),
-            ("Luigi Circuit", "Nintendo", "7cIPGdGg3u0-rGkL-WF3586KVrT4SKrNYxJovWkSCXQ="),
-            ("Luigi's Mansion", "Nintendo", "QSAMbAGh6G3f8aPwU_rXfV-Hvqc63-EOSDltzClY_7Y="),
-            ("Mario Circuit", "Nintendo", "k856RRZt0GHLtbAGyqARwCemR543BTU2UWRLf4-hY9M="),
-            ("Mushroom Bridge", "Nintendo", "SdK2RDLzg4qcRU6Nn9y_W1_iR5SXX7an8uOk_lrE47w="),
-            ("Mushroom City", "Nintendo", "GHpf8spOkOjAG3ghOc7PUr5V3xVoSP8CclpIF6nQp-o="),
-            ("Nintendo GameCube", "Nintendo", "6juaR4eCjBrzv8053FFgqmorZ2xilDAzP-7O9-fdfJA="),
-            ("Peach Beach", "Nintendo", "RVWUEU7z2CLMZ10BAn80oEPQj9opk0p12V09aBk0Gds="),
-            ("Pipe Plaza", "Nintendo", "Ail5hpCklHMaWd9wp9pWRKEwAc1FX0c1F0OSLKPiMy4="),
-            ("Rainbow Road", "Nintendo", "SN9AU_Rrr0JPbfZ8qeAYZuePZ9ofcuhFYMtDycFzP-A="),
-            ("Sherbet Land", "Nintendo", "3qllmhZxpJ0MsuYGZuAoZK4gB-jwPSN6105749-ljV4="),
-            ("Tilt-a-Kart", "Nintendo", "rLROoiOasAzS2DkEB_6sfgcJvU8Yqn8IXRxYt42mmEs="),
-            ("Waluigi Stadium", "Nintendo", "cUvbTECvAAVys6MU-DPOTSz3VfH6judYzLC3y8V10xU="),
-            ("Wario Colosseum", "Nintendo", "FF-hW-L5uXwB43oCcodoKbVxCfQ247JgbDlI7gPXVRA="),
-            ("Yoshi Circuit", "Nintendo", "tnal-riOpTfktS2Y4oDoJb0Y0vShdtuAoUpxip3Ozqs="),
-        ];
+        let courses = courses::COURSES;
         for [(n0, _, _), (n1, _, _)] in courses.array_windows() {
             assert!(n0 <= n1);
         }
         let courses = courses
-            .into_iter()
+            .iter()
+            .copied()
             .map(|(name, author, hash)| {
                 let hash = base64::decode(hash).unwrap();
                 (hash, Course { name: name.to_owned(), author: author.to_owned(), hash })
