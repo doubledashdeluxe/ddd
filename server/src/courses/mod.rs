@@ -53,11 +53,14 @@ impl Courses {
 impl Default for Courses {
     fn default() -> Self {
         let courses = courses::COURSES;
-        for [(n0, _, _), (n1, _, _)] in courses.array_windows() {
-            assert!(n0 <= n1);
+        for courses in courses {
+            for [(n0, _, _), (n1, _, _)] in courses.array_windows() {
+                assert!(n0 <= n1, "{n1} should go before {n0}");
+            }
         }
         let courses = courses
             .iter()
+            .flat_map(|courses| courses.iter())
             .copied()
             .map(|(name, author, hash)| {
                 let hash = base64::decode(hash).unwrap();
