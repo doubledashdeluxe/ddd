@@ -131,7 +131,7 @@ void SceneTitle::calc() {
         m_entryLineAnmTevRegKeys[i]->m_frame = m_entryLineAnmTevRegKeyFrames[i];
     }
 
-    J2DPicture *picture = m_screen.search("TtlM4")->downcast<J2DPicture>();
+    J2DPicture *picture = m_screen.search("TtlM2")->downcast<J2DPicture>();
     if (m_lanIsEnabled) {
         picture->changeTexture("TTL_Mozi_LANPlay.bti", 0);
     } else {
@@ -357,12 +357,12 @@ u32 SceneTitle::NextScene(u32 entryIndex) {
     switch (entryIndex) {
     case Entry::Local:
         return SceneType::Menu;
+    case Entry::Remote:
+        return SceneType::HowManyPlayers;
     case Entry::Records:
         return SceneType::Record;
     case Entry::Options:
         return SceneType::Option;
-    case Entry::Remote:
-        return SceneType::HowManyPlayers;
     case Entry::Replays:
         return SceneType::Replay;
     default:

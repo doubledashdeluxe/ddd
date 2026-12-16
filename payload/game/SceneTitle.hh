@@ -19,9 +19,9 @@ private:
     public:
         enum {
             Local = 0,
-            Records = 1,
-            Options = 2,
-            Remote = 3,
+            Remote = 1,
+            Records = 2,
+            Options = 3,
             Replays = 4,
             About = 5,
             Count = 6,
