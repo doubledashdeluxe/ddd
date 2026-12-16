@@ -144,9 +144,12 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "bpaf",
+ "cini",
  "crrl",
+ "ct-codecs",
  "getrandom 0.4.3",
  "object",
+ "orion",
  "rawzip",
  "yazi",
 ]

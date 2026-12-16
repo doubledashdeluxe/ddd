@@ -1,6 +1,5 @@
 pub use crate::config::credential::Credential;
 
-use std::convert::Infallible;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -99,7 +98,7 @@ impl Default for Config {
 }
 
 impl FromStr for Config {
-    type Err = Infallible;
+    type Err = !;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut config = Self::default();
@@ -109,7 +108,7 @@ impl FromStr for Config {
 }
 
 impl Ini for Config {
-    type Err = Infallible;
+    type Err = !;
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let CallbackKind::Directive(Some("Config"), key, value) = cb.kind else {
