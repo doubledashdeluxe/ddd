@@ -15,6 +15,7 @@ public:
     };
 
     bool isProgressive() const;
+    bool isPal50Hz() const;
     u16 getXFBWidth() const;
     u16 getXFBHeight() const;
     u32 getXFBSize() const;
@@ -30,6 +31,7 @@ private:
     VI();
 
     bool m_isProgressive;
+    bool m_isPal50Hz;
     u16 m_xfbWidth;
     u16 m_xfbHeight;
     u32 m_xfbSize;

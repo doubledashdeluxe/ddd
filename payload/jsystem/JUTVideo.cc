@@ -3,19 +3,25 @@
 #include "jsystem/JFWDisplay.hh"
 #include "jsystem/JUTXfb.hh"
 
+#include <cube/Platform.hh>
+#include <cube/VI.hh>
 extern "C" {
 #include <dolphin/VI.h>
 }
 
 void JUTVideo::setRenderMode(const GXRenderModeObj * /* renderMode */) {
-    if (VIGetTvFormat() == VI_NTSC && VIGetDTVStatus()) {
+    u32 format = VIGetTvFormat();
+    bool isHardwareGameCube = Platform::IsGameCube() && !Platform::IsDolphin();
+    bool progressive = format == VI_NTSC &&
+            (isHardwareGameCube ? VI::Instance()->isProgressive() : VIGetDTVStatus());
+    if (progressive) {
         s_renderMode.viTVmode = 0x2;
     } else {
-        s_renderMode.viTVmode = VIGetTvFormat() << 2;
+        s_renderMode.viTVmode = format << 2;
     }
     s_renderMode.fbWidth = 608;
     s_renderMode.efbHeight = 448;
-    if (VIGetTvFormat() == VI_PAL) {
+    if (format == VI_PAL) {
         s_renderMode.xfbHeight = 538;
         s_renderMode.viXOrigin = 25;
         s_renderMode.viYOrigin = 18;
@@ -30,7 +36,7 @@ void JUTVideo::setRenderMode(const GXRenderModeObj * /* renderMode */) {
     }
     s_renderMode.field_rendering = 0;
     s_renderMode.aa = 0;
-    if (VIGetTvFormat() == VI_NTSC && VIGetDTVStatus()) {
+    if (progressive) {
         s_renderMode.xfbMode = VI_XFBMODE_SF;
     } else {
         s_renderMode.xfbMode = VI_XFBMODE_DF;

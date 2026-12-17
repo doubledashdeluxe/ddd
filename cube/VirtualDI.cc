@@ -11,7 +11,8 @@ extern "C" {
 #include <string.h>
 }
 
-void VirtualDI::Init() {
+void VirtualDI::Init(const char *gamesPath) {
+    s_gamesPath = gamesPath;
     s_file = new (MEM1Arena::Instance(), -0x4) Storage::FileHandle;
 }
 
@@ -20,8 +21,12 @@ bool VirtualDI::IsInit() {
 }
 
 bool VirtualDI::Mount() {
+    return Mount(s_gamesPath);
+}
+
+bool VirtualDI::Mount(const char *gamesPath) {
     Array<char, 256> path;
-    snprintf(path.values(), path.count(), "main:/games");
+    snprintf(path.values(), path.count(), "%s", gamesPath);
     Storage::DirHandle dir(path.values());
     return Mount(path, dir);
 }
@@ -75,4 +80,5 @@ bool VirtualDI::Mount(Array<char, 256> &path, Storage::FileHandle &file) {
     return true;
 }
 
+const char *VirtualDI::s_gamesPath = nullptr;
 Storage::FileHandle *VirtualDI::s_file = nullptr;
