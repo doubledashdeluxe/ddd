@@ -63,7 +63,7 @@ struct IsGPROptimized<__vec2x32float__> {
 
 template <typename T>
 struct IsFPROptimized {
-    static const bool value = !IsGPROptimized<T>::value;
+    static const bool value = IsRegOptimized<T>::value && !IsGPROptimized<T>::value;
 };
 
 } // namespace TypeTraits
