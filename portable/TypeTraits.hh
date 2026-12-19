@@ -30,114 +30,40 @@ struct RemoveCV<const volatile T> {
     typedef T type;
 };
 
-namespace detail {
-
 template <typename T>
-struct IsGPROptimizedImpl {
+struct IsRegOptimized {
+#ifdef __CWCC__
+    static const bool value = !__builtin_passbyaddress(T);
+#else
     static const bool value = false;
+#endif
 };
 
-template <>
-struct IsGPROptimizedImpl<bool> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<char> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<signed char> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<unsigned char> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<wchar_t> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<short> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<unsigned short> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<int> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<unsigned int> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<long> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<unsigned long> {
-    static const bool value = true;
-};
-
-template <typename T>
-struct IsGPROptimizedImpl<T *> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<long long> {
-    static const bool value = true;
-};
-
-template <>
-struct IsGPROptimizedImpl<unsigned long long> {
-    static const bool value = true;
-};
-
-template <typename T>
-struct IsFPROptimizedImpl {
-    static const bool value = false;
-};
-
-template <>
-struct IsFPROptimizedImpl<float> {
-    static const bool value = true;
-};
-
-template <>
-struct IsFPROptimizedImpl<double> {
-    static const bool value = true;
-};
-
-} // namespace detail
-
-// This doesn't catch enums
 template <typename T>
 struct IsGPROptimized {
-    static const bool value = detail::IsGPROptimizedImpl<typename RemoveCV<T>::type>::value;
+    static const bool value = IsRegOptimized<T>::value;
 };
+
+template <>
+struct IsGPROptimized<float> {
+    static const bool value = false;
+};
+
+template <>
+struct IsGPROptimized<double> {
+    static const bool value = false;
+};
+
+#if defined(__CWCC__) && (defined(__PPCGEKKO__) || defined(__PPCBROADWAY__))
+template <>
+struct IsGPROptimized<__vec2x32float__> {
+    static const bool value = false;
+};
+#endif
 
 template <typename T>
 struct IsFPROptimized {
-    static const bool value = detail::IsFPROptimizedImpl<typename RemoveCV<T>::type>::value;
-};
-
-template <typename T>
-struct IsRegOptimized {
-    static const bool value = IsGPROptimized<T>::value || IsFPROptimized<T>::value;
+    static const bool value = !IsGPROptimized<T>::value;
 };
 
 } // namespace TypeTraits
