@@ -27,6 +27,8 @@ struct ClientStateRaceWriteInfo {
         Array<u16, KartCharacterCount> itemFrames;
         u8 itemEventCounter;
         Ring<ItemEvent, MaxItemEventCount> itemEvents;
+        u16 battleCounter;
+        u8 battleState;
         u8 rank;
         u8 lap;
         u32 time;

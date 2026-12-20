@@ -1,6 +1,9 @@
 #include "Goal2D.hh"
 
+#include "game/OnlineInfo.hh"
 #include "game/RaceInfo.hh"
+#include "game/Result2D.hh"
+#include "game/SequenceInfo.hh"
 #include "game/System.hh"
 
 #include <jsystem/J2DPane.hh>
@@ -36,4 +39,13 @@ void Goal2D::init() {
 
 bool Goal2D::End() {
     return s_end;
+}
+
+void Goal2D::sequenceMG() {
+    if (SequenceInfo::Instance().m_isOnline) {
+        Result2D::SetGPClr();
+        OnlineInfo::Instance().m_matchIndex++;
+    } else {
+        REPLACED(sequenceMG)();
+    }
 }

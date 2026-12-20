@@ -522,15 +522,17 @@ void Result2D::setOnlineTime() {
     setOnlineCommon(false);
     const SequenceInfo &sequenceInfo = SequenceInfo::Instance();
     const RaceInfo &raceInfo = RaceInfo::Instance();
+    u32 raceMode = raceInfo.getRaceMode();
     u32 kartCount = raceInfo.getKartCount();
     const RaceMgr *raceMgr = RaceMgr::Instance();
     Kart2DCommon *kart2DCommon = Kart2DCommon::Instance();
     for (u32 i = 0; i < kartCount; i++) {
         u32 kartIndex = sequenceInfo.m_raceRankedKartIndices[i];
         const KartChecker *kartChecker = raceMgr->kartChecker(kartIndex);
-        const RaceTime &totalTime = kartChecker->totalTime();
+        const RaceTime &time =
+                raceMode == RaceMode::Balloon ? kartChecker->deathTime() : kartChecker->totalTime();
         s32 minutes, seconds, milliseconds;
-        totalTime.get(minutes, seconds, milliseconds);
+        time.get(minutes, seconds, milliseconds);
         J2DPicture *pictures[7];
         for (u32 j = 0; j < Count(pictures); j++) {
             pictures[j] = m_gpLines[i].timeDigits[j].picture;

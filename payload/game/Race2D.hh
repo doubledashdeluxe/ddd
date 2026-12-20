@@ -86,6 +86,8 @@ private:
     };
 
     void setup();
+    void REPLACED(setLayoutData)();
+    REPLACE void setLayoutData();
     void REPLACED(calcPlayerMark)();
     REPLACE void calcPlayerMark();
     void REPLACED(anmTA)(s32 status);
@@ -133,7 +135,8 @@ private:
     Vec2f m_playerMarkPositions[4][8];
     u8 _1100[0x1110 - 0x1100];
     MinimapConfig m_minimapConfig;
-    u8 _1124[0x1150 - 0x1124];
+    u8 _1124[0x1130 - 0x1124];
+    K2DPicture *m_driverPictures[8];
     K2DPicture *m_playerPictures[8];
     u8 _1170[0x1550 - 0x1170];
     J2DPicture::CornerColors m_lapTimeCornerColors;

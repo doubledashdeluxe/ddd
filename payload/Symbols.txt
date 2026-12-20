@@ -403,6 +403,7 @@
 801245f8 KartStatus__10J2DManagerFUl
 8012460c StatusKart__10J2DManagerFUl
 801256a4 init__6Goal2DFv
+80126188 sequenceMG__6Goal2DFv
 801263b8 __ct__12PauseManagerFP7JKRHeap
 8012652c reset__12PauseManagerFv
 80126600 draw__12PauseManagerFv
@@ -522,8 +523,11 @@
 80184234 GetKartWeight__8KartInfoFUl
 801842a0 GetDriverWeight__8KartInfoFUl
 801842c4 GetDefaultKartID__8KartInfoFUl
+80184928 setColor__11KartCheckerFRC8KartInfo
+80184e8c checkKart__11KartCheckerFv
 80185338 checkLap__11KartCheckerFb
 80185928 forceRaceEnd__11KartCheckerFv
+80185f10 decBalloon__11KartCheckerFv
 80188344 checkRank__7RaceMgrFv
 8018899c calcRace__7RaceMgrFv
 80188a54 framework__7RaceMgrFv
@@ -531,6 +535,7 @@
 801895c4 isItemBoxValid__7RaceMgrCFv
 80189618 isJugemCountStart__7RaceMgrCFv
 8018970c changeTarget__Q27RaceMgr7ConsoleFUlb
+80189784 robRivalOfBalloon__7RaceMgrFUlUl
 80189bb0 setHeapGroup__8SysDebugFPCcP7JKRHeap
 80189bb4 setDefaultHeapGroup__8SysDebugFP7JKRHeap
 80189c64 createHeapInfo__8SysDebugFP7JKRHeapPCc
@@ -728,6 +733,7 @@
 802bc998 doTandemItemRelease__8KartItemFv
 802bd478 doHorn__9KartSoundFv
 802c5e14 checkBodyHit__9KartCheckCFUlUl
+802c857c doDecBalloon__9KartCrashFv
 
 80333a20 __ptmf_null
 

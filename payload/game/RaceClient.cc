@@ -6,6 +6,7 @@
 #include "game/OnlineInfo.hh"
 #include "game/RaceInfo.hh"
 #include "game/RaceMgr.hh"
+#include "game/RaceMode.hh"
 #include "game/SequenceInfo.hh"
 
 #include <jsystem/JFWDisplay.hh>
@@ -128,6 +129,20 @@ void RaceClient::popItemEvent(u32 kartIndex) {
     m_kartDiffs[kartIndex].itemEvents.popBack();
 }
 
+void RaceClient::pushBattleState(u32 kartIndex, u8 battleState) {
+    const OnlineInfo &onlineInfo = OnlineInfo::Instance();
+    u32 kartLocalIndex = onlineInfo.m_kartLocalIndices[kartIndex];
+    m_writeInfo.karts[kartLocalIndex].battleCounter++;
+    m_writeInfo.karts[kartLocalIndex].battleState = battleState;
+}
+
+Optional<u8> RaceClient::popBattleState(u32 kartIndex) {
+    KartDiff &kartDiff = m_kartDiffs[kartIndex];
+    Optional<u8> battleState = kartDiff.battleState;
+    kartDiff.battleState.reset();
+    return battleState;
+}
+
 void RaceClient::calcBefore() {
     const RaceInfo &raceInfo = RaceInfo::Instance();
     u32 kartCount = raceInfo.getKartCount();
@@ -192,6 +207,11 @@ void RaceClient::write() {
 
     const RaceMgr *raceMgr = RaceMgr::Instance();
     m_writeInfo.frame = frame;
+    u32 maxBalloonCount = 0;
+    for (u32 i = 0; i < kartCount; i++) {
+        const KartChecker *kartChecker = raceMgr->kartChecker(i);
+        maxBalloonCount = Max<u32>(kartChecker->balloonCount(), maxBalloonCount);
+    }
     for (u32 i = 0; i < m_writeInfo.kartCount; i++) {
         u32 kartIndex = onlineInfo.m_localKartIndices[i];
         WriteInfo::Kart &kart = m_writeInfo.karts[i];
@@ -207,11 +227,17 @@ void RaceClient::write() {
         kart.velX = ConvertVel(vel.x);
         kart.velZ = ConvertVel(vel.z);
         const KartChecker *kartChecker = raceMgr->kartChecker(kartIndex);
-        kart.rank = kartChecker->rank() - 1;
-        u32 lapCount = kartChecker->lapCount();
-        u32 lap = Clamp<s32>(kartChecker->lap(), 0, lapCount);
-        kart.time = lap > 0 ? kartChecker->lapTotalTime(lap - 1).m_time : 0;
-        kart.lap = lap < lapCount ? lap + 1 : 0;
+        if (raceInfo.getRaceMode() == RaceMode::Balloon) {
+            kart.rank = Min<u32>(maxBalloonCount - kartChecker->balloonCount(), 2);
+            kart.time = kartChecker->deathTime().m_time;
+            kart.lap = 1;
+        } else {
+            kart.rank = kartChecker->rank() - 1;
+            u32 lapCount = kartChecker->lapCount();
+            u32 lap = Clamp<s32>(kartChecker->lap(), 0, lapCount);
+            kart.time = lap > 0 ? kartChecker->lapTotalTime(lap - 1).m_time : 0;
+            kart.lap = lap < lapCount ? lap + 1 : 0;
+        }
     }
     const ItemObjMgr *itemObjMgr = ItemObjMgr::Instance();
     for (u32 i = 0; i < m_writeInfo.itemCounts.count(); i++) {
@@ -289,6 +315,7 @@ RaceClient::RaceClient()
         m_kartDiffs[i].itemFrames.fill(MinClientFrame);
         m_kartDiffs[i].itemIDs.fill(ItemID::None);
         m_kartDiffs[i].itemEventCounter = 0;
+        m_kartDiffs[i].battleCounter = 0;
     }
     const OnlineInfo &onlineInfo = OnlineInfo::Instance();
     m_writeInfo.matchIndex = onlineInfo.m_matchIndex;
@@ -299,6 +326,8 @@ RaceClient::RaceClient()
         kart.inputCount = onlineInfo.m_karts[kartIndex].playerCount;
         kart.itemFrames.fill(MinClientFrame);
         kart.itemEventCounter = 0;
+        kart.battleCounter = 0;
+        kart.battleState = 0;
     }
 }
 
@@ -371,18 +400,29 @@ bool RaceClient::clientStateRace(const ClientStateRaceReadInfo &readInfo) {
             kartDiff.itemIDs = kart.itemIDs;
         }
         KartChecker *kartChecker = raceMgr->kartChecker(i);
-        bool raceEnd = kart.lap == 0;
-        u8 lap = raceEnd ? kartChecker->lapCount() : kart.lap - 1;
-        if (lap > 0 && lap <= kartChecker->lap()) {
+        if (raceInfo.getRaceMode() == RaceMode::Balloon) {
             u32 time = kart.time;
-            u32 prevTime = lap < 2 ? 0 : kartChecker->lapTotalTime(lap - 2).m_time;
-            if (time >= prevTime && (raceEnd || time <= kartChecker->totalTime().m_time)) {
-                kartChecker->lapTotalTime(lap - 1).m_time = time;
-                kartChecker->lapTime(lap - 1).m_time = time - prevTime;
-                if (raceEnd) {
-                    kartChecker->totalTime().m_time = time;
+            if (time != MaxTime) {
+                kartChecker->deathTime().m_time = time;
+            }
+        } else {
+            bool raceEnd = kart.lap == 0;
+            u8 lap = raceEnd ? kartChecker->lapCount() : kart.lap - 1;
+            if (lap > 0 && lap <= kartChecker->lap()) {
+                u32 time = kart.time;
+                u32 prevTime = lap < 2 ? 0 : kartChecker->lapTotalTime(lap - 2).m_time;
+                if (time >= prevTime && (raceEnd || time <= kartChecker->totalTime().m_time)) {
+                    kartChecker->lapTotalTime(lap - 1).m_time = time;
+                    kartChecker->lapTime(lap - 1).m_time = time - prevTime;
+                    if (raceEnd) {
+                        kartChecker->totalTime().m_time = time;
+                    }
                 }
             }
+        }
+        if (kart.battleCounter > kartDiff.battleCounter && !kartDiff.battleState) {
+            kartDiff.battleCounter = kart.battleCounter;
+            kartDiff.battleState = kart.battleState;
         }
         if (onlineInfo.m_karts[i].local) {
             continue;

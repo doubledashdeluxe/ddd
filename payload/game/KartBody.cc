@@ -1,5 +1,9 @@
 #include "KartBody.hh"
 
+KartCrash *KartBody::getCrash() const {
+    return m_crash;
+}
+
 KartGame *KartBody::getGame() const {
     return m_game;
 }

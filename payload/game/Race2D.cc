@@ -293,6 +293,27 @@ void Race2D::setup() {
     }
 }
 
+void Race2D::setLayoutData() {
+    REPLACED(setLayoutData)();
+
+    if (!SequenceInfo::Instance().m_isOnline) {
+        return;
+    }
+
+    const RaceInfo &raceInfo = RaceInfo::Instance();
+    if (!raceInfo.isBattle()) {
+        return;
+    }
+
+    u32 kartCount = raceInfo.getKartCount();
+    const OnlineInfo &onlineInfo = OnlineInfo::Instance();
+    for (u32 i = 0; i < kartCount; i++) {
+        u32 colorIndex = onlineInfo.colorIndex(i);
+        GXColor color = s_playerNumberColors[colorIndex];
+        m_driverPictures[i]->setWhite(color);
+    }
+}
+
 void Race2D::anmTA(s32 status) {
     if (SequenceInfo::Instance().m_isOnline && OnlineInfo::Instance().m_spectating) {
         m_lapTimes[status].lapFrame = 246;

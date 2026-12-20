@@ -1,5 +1,6 @@
 #include "KartChecker.hh"
 
+#include "game/OnlineInfo.hh"
 #include "game/SequenceInfo.hh"
 
 u32 KartChecker::lapCount() const {
@@ -36,6 +37,36 @@ RaceTime &KartChecker::totalTime() {
 
 s32 KartChecker::rank() const {
     return m_rank;
+}
+
+u16 KartChecker::balloonCount() const {
+    return m_balloonCount;
+}
+
+const RaceTime &KartChecker::deathTime() const {
+    return m_deathTime;
+}
+
+RaceTime &KartChecker::deathTime() {
+    return m_deathTime;
+}
+
+void KartChecker::setColor(const KartInfo &kartInfo) {
+    if (!SequenceInfo::Instance().m_isOnline) {
+        REPLACED(setColor)(kartInfo);
+        return;
+    }
+
+    m_color = OnlineInfo::Instance().colorIndex(m_kartIndex);
+}
+
+void KartChecker::checkKart() {
+    const SequenceInfo &sequenceInfo = SequenceInfo::Instance();
+    if (sequenceInfo.m_isOnline && m_checkBalloons && !m_deathTime.isAvailable() && m_isDead) {
+        m_deathTime.setFrame(m_frame);
+    }
+
+    REPLACED(checkKart)();
 }
 
 void KartChecker::checkLap(bool raceEnd) {

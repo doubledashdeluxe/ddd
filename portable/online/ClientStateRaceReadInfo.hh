@@ -23,6 +23,8 @@ struct ClientStateRaceReadInfo {
         u8 itemEventCounter;
         u8 itemEventCount;
         Array<ItemEvent, MaxItemEventCount> itemEvents;
+        u16 battleCounter;
+        u8 battleState;
         u8 lap;
         u32 time;
     };

@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::iter;
 
 use heapless::Vec;
@@ -20,15 +21,21 @@ pub fn compute(
         .iter()
         .enumerate()
         .map(|(i, kart)| {
-            let result_time = match &race_karts[i] {
-                Some(race_kart) if race_kart.lap == 0 => race_kart.time,
-                _ => MAX_TIME,
+            let result_time = match (mode_index, &race_karts[i]) {
+                (ModeIndex::Balloon, Some(race_kart)) => race_kart.time,
+                (ModeIndex::Balloon, _) => 0,
+                (_, Some(race_kart)) if race_kart.lap == 0 => race_kart.time,
+                (_, _) => MAX_TIME,
             };
             ServerResult { kart_index: i as u8, result_time, points: kart.points }
         })
         .collect();
 
-    results.sort_unstable_by_key(|result| result.result_time);
+    if mode_index == ModeIndex::Balloon {
+        results.sort_unstable_by_key(|result| Reverse(result.result_time));
+    } else {
+        results.sort_unstable_by_key(|result| result.result_time);
+    }
 
     if has_host {
         for (i, result) in results.iter_mut().enumerate() {

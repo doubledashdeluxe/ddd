@@ -308,13 +308,17 @@ bool ClientStateRace::isBattleCounterValid(u16 /* battleCounter */) {
     return true;
 }
 
-void ClientStateRace::setBattleCounter(u16 /* battleCounter */) {}
+void ClientStateRace::setBattleCounter(u16 battleCounter) {
+    m_readInfo.info.getOrEmplace().karts[m_kartIndex].battleCounter = battleCounter;
+}
 
 bool ClientStateRace::isBattleStateValid(u8 /* battleState */) {
     return true;
 }
 
-void ClientStateRace::setBattleState(u8 /* battleState */) {}
+void ClientStateRace::setBattleState(u8 battleState) {
+    m_readInfo.info.getOrEmplace().karts[m_kartIndex].battleState = battleState;
+}
 
 bool ClientStateRace::isLapValid(u8 lap) {
     return lap <= MaxLapCount;
@@ -517,11 +521,11 @@ u8 ClientStateRace::getHitKart() {
 }
 
 u16 ClientStateRace::getBattleCounter() {
-    return 0;
+    return m_writeInfo.karts[m_kartIndex].battleCounter;
 }
 
 u8 ClientStateRace::getBattleState() {
-    return 0;
+    return m_writeInfo.karts[m_kartIndex].battleState;
 }
 
 u8 ClientStateRace::getRank() {

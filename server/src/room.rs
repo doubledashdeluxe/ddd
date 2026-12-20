@@ -707,15 +707,25 @@ impl Room {
                 anyhow::ensure!(item_event.event_stick_y >= MIN_STICK_Y);
                 anyhow::ensure!(item_event.event_stick_y <= MAX_STICK_Y);
             }
-            anyhow::ensure!((client_kart.rank as usize) < self.karts.len());
+            let client_battle_counter = client_kart.battle_counter;
+            let kart_battle_counter = kart.map_or(0, |kart| kart.battle_counter);
+            anyhow::ensure!(client_battle_counter >= kart_battle_counter);
+            let rank_count =
+                if self.mode_index == ModeIndex::Balloon { 3 } else { self.karts.len() };
+            anyhow::ensure!((client_kart.rank as usize) < rank_count);
             let client_lap = client_kart.lap;
             anyhow::ensure!(client_lap <= MAX_LAP_COUNT);
             let kart_lap = kart.map_or(1, |kart| kart.lap);
             anyhow::ensure!((client_lap >= kart_lap && kart_lap != 0) || client_lap == 0);
             let client_time = client_kart.time;
             anyhow::ensure!(client_time <= MAX_TIME);
-            let kart_time = kart.map_or(0, |kart| kart.time);
-            anyhow::ensure!(client_time >= kart_time);
+            if self.mode_index == ModeIndex::Balloon {
+                let kart_time = kart.map_or(MAX_TIME, |kart| kart.time);
+                anyhow::ensure!(client_time == kart_time || kart_time == MAX_TIME);
+            } else {
+                let kart_time = kart.map_or(0, |kart| kart.time);
+                anyhow::ensure!(client_time >= kart_time);
+            }
         }
         for item_count in &item_counts {
             anyhow::ensure!(*item_count <= 64);
@@ -833,8 +843,8 @@ impl Room {
                 hit_counter: 0,
                 hit_kind: 0,
                 hit_kart: 0,
-                battle_counter: 0,
-                battle_state: 0,
+                battle_counter: client_kart.battle_counter,
+                battle_state: client_kart.battle_state,
                 lap: client_kart.lap,
                 time: client_kart.time,
             });
@@ -991,13 +1001,7 @@ impl Room {
                 ..
             } => {
                 let frame = states.len() as u16;
-                let count =
-                    karts.iter().filter_map(Option::as_ref).filter(|kart| kart.lap == 0).count();
-                if count + 1 >= karts.len() {
-                    *end_frame = (*end_frame).min(frame);
-                } else if count != 0 {
-                    *end_frame = (*end_frame).min(frame.saturating_add(30 * 60));
-                }
+                update_end_frame(self.mode_index, team_state.as_ref(), karts, frame, end_frame);
                 if batch.is_none() && frame >= *end_frame + 5 * 60 {
                     *results = results::compute(
                         self.host_pk.is_some(),
@@ -1215,6 +1219,40 @@ fn room_state(
         })
         .collect();
     room_state
+}
+
+fn update_end_frame(
+    mode_index: ModeIndex,
+    team_state: Option<&ServerTeamStateMain>,
+    karts: &[Option<ServerRaceKart>],
+    frame: u16,
+    end_frame: &mut u16,
+) {
+    if mode_index == ModeIndex::Balloon {
+        let mut team = None;
+        for (i, kart) in karts.iter().enumerate() {
+            if let Some(kart) = kart
+                && kart.time != MAX_TIME
+            {
+                continue;
+            }
+            let kart_team = team_state.map_or(i as u8, |team_state| team_state.teams[i]);
+            if let Some(team) = team
+                && team != kart_team
+            {
+                return;
+            }
+            team = Some(kart_team);
+        }
+        *end_frame = (*end_frame).min(frame);
+    } else {
+        let count = karts.iter().filter_map(Option::as_ref).filter(|kart| kart.lap == 0).count();
+        if count + 1 >= karts.len() {
+            *end_frame = (*end_frame).min(frame);
+        } else if count != 0 {
+            *end_frame = (*end_frame).min(frame.saturating_add(30 * 60));
+        }
+    }
 }
 
 impl Drop for Room {

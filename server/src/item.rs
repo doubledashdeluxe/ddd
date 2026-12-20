@@ -43,7 +43,7 @@ pub fn choose(
         (ModeIndex::Versus, 6) if rank >= 2 => rank + 1,
         (ModeIndex::Versus, 6) if rank >= 4 => rank + 2,
         (ModeIndex::Versus, 7) if rank >= 4 => rank + 1,
-        (ModeIndex::Balloon, _) => 0,
+        (ModeIndex::Balloon, _) if rank >= 2 => 2,
         (ModeIndex::Escape, _) => 0,
         _ => rank,
     };
