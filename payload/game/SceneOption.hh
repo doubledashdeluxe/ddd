@@ -5,37 +5,40 @@
 
 #include <portable/Array.hh>
 
+class Option {
+public:
+    enum {
+        Sound = 0,
+        Volume = 1,
+        Rumble = 2,
+        Ghosts = 3,
+        Items = 4,
+        Laps = 5,
+        P1RearView = 6,
+        P2RearView = 7,
+        P3RearView = 8,
+        P4RearView = 9,
+        AspectRatio = 10,
+        CourseSelectionOrder = 11,
+        Count = 12,
+    };
+
+    static Array<bool, Option::Count> AllOptions();
+
+private:
+    Option();
+};
+
 class SceneOption : public Scene {
 public:
-    SceneOption(JKRArchive *archive, JKRHeap *heap);
+    SceneOption(JKRArchive *archive, JKRHeap *heap, const char *assetBase,
+            Array<bool, Option::Count> sceneOptions, u8 pageIndex);
     ~SceneOption() override;
     void init() override;
     void draw() override;
     void calc() override;
 
 private:
-    class Option {
-    public:
-        enum {
-            Sound = 0,
-            Volume = 1,
-            Rumble = 2,
-            Ghosts = 3,
-            Items = 4,
-            Laps = 5,
-            P1RearView = 6,
-            P2RearView = 7,
-            P3RearView = 8,
-            P4RearView = 9,
-            AspectRatio = 10,
-            CourseSelectionOrder = 11,
-            Count = 12,
-        };
-
-    private:
-        Option();
-    };
-
     class Entry {
     public:
         enum {
@@ -76,10 +79,12 @@ private:
     void showOptions();
     void showArrows();
     void hideArrows();
+    u32 getOption(u8 index) const;
+    u32 currentOption() const;
 
     State m_state;
     u32 m_entryIndex;
-    u32 m_rowIndex;
+    u32 m_rowIndex; // the entryIndex currently displayed at the top of the screen.
     Array<u8, Option::Count> m_savedValues;
     Array<u8, Option::Count> m_unsavedValues;
     u8 m_timeBeforeRumbleEnd;
@@ -120,7 +125,12 @@ private:
     s32 m_titleLineDirection;
     Array<u8, Option::Count> m_optionAlphas;
     Array<u8, 2> m_arrowAlphas;
+    Array<bool, Option::Count> m_options;
+    Array<u8, Option::Count> m_optionIndices; // maps index to the actual Option.
+    u8 m_optionCount;                         // Used for m_rowIndex / scrolling calculations.
+    u8 m_optionPageIndex;
 
+    static const u8 MaxPageIndex = 1;
     static const u32 ValueCounts[Option::Count];
     static const char *const EntryNames[Entry::Count];
 };
