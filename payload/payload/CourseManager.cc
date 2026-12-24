@@ -237,6 +237,15 @@ const MinimapConfig *CourseManager::CustomCourse::minimapConfig() const {
     return m_minimapConfig.get();
 }
 
+void *CourseManager::GetDefaultBlankImage(JKRHeap *heap) {
+    void *src = ResMgr::GetPtr(ResMgr::ArchiveID::Race2D, "timg/alphtex.bti");
+    s32 size = ResMgr::GetResSize(ResMgr::ArchiveID::Race2D, src);
+    u8 *dst = new (heap, 0x20) u8[size];
+    memcpy(dst, src, size);
+    DCache::Flush(dst, size);
+    return dst;
+}
+
 void *CourseManager::CustomCourse::loadThumbnail(JKRHeap *heap) const {
     Array<char, 256> thumbnailPrefix;
     snprintf(thumbnailPrefix.values(), thumbnailPrefix.count(), "/%scourse_images/",
@@ -245,7 +254,7 @@ void *CourseManager::CustomCourse::loadThumbnail(JKRHeap *heap) const {
     UniquePtr<u8[]> thumbnail(static_cast<u8 *>(s_instance->loadLocalizedFile(m_path.values(),
             thumbnailPrefix.values(), "/track_image.bti", heap, &thumbnailSize)));
     if (!thumbnail.get() || thumbnailSize < 0x20) {
-        return nullptr;
+        return GetDefaultBlankImage(heap);
     }
     DCache::Flush(thumbnail.get(), thumbnailSize);
     return thumbnail.release();
@@ -259,7 +268,7 @@ void *CourseManager::CustomCourse::loadNameImage(JKRHeap *heap) const {
     UniquePtr<u8[]> nameImage(static_cast<u8 *>(s_instance->loadLocalizedFile(m_path.values(),
             nameImagePrefix.values(), "/track_name.bti", heap, &nameImageSize)));
     if (!nameImage.get() || nameImageSize < 0x20) {
-        return nullptr;
+        return GetDefaultBlankImage(heap);
     }
     DCache::Flush(nameImage.get(), nameImageSize);
     return nameImage.release();

@@ -297,6 +297,7 @@ private:
     static bool GetDefaultCourseID(const char *name, u32 &courseID);
     static void SortCustomPacksByName(Ring<CustomPack, MaxCustomPackCount> &packs);
     static bool ComparePacksByName(const Pack &a, const Pack &b);
+    static void *GetDefaultBlankImage(JKRHeap *heap);
 
     Array<u8, 64 * 1024> m_stack;
     OSThread m_thread;
