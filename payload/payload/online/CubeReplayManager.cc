@@ -280,7 +280,7 @@ void CubeReplayManager::addReplay(const Array<char, 128> &path) {
         return;
     }
 
-    alignas(0x20) u8 buffer[ReplayRaceMaxSize];
+    alignas(0x20) u8 buffer[ReplayMaxSize + ReplayRaceMaxSize];
     u32 size;
     if (!Storage::ReadFile(path.values(), buffer, Count(buffer), &size)) {
         return;
