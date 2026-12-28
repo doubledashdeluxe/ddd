@@ -131,8 +131,11 @@ fn process_batch(
         state.player_names.insert(player.number, player.name);
     }
 
+    for player in &batch.players {
+        state.rankings.add_player(player);
+    }
     let now = Timestamp::now().to_zoned_datetime(TimeZone::UTC).into();
-    state.rankings.add(now, &batch.race);
+    state.rankings.add_race(now, &batch.race);
     state.stats.add(&batch.race);
 }
 

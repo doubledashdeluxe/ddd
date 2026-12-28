@@ -55,15 +55,18 @@ impl Storage {
 
             let number = update_number(&entry, &mut init.player_number, "player")?;
 
-            let player: Player = dir_entry::read_json(&entry, "player")?;
+            let mut player: Player = dir_entry::read_json(&entry, "player")?;
+            player.number = number;
             let id = player.id();
             let name = player.name;
-            players.insert_sync(id, player).map_err(|_| anyhow!("duplicate player {id:?}"))?;
 
             init.player_numbers.insert(id, number);
 
             website_init.player_numbers.insert(id, number);
             website_init.player_names.insert(number, name);
+            website_init.rankings.add_player(&player);
+
+            players.insert_sync(id, player).map_err(|_| anyhow!("duplicate player {id:?}"))?;
         }
 
         let races_path = path.join("matches");
@@ -79,7 +82,7 @@ impl Storage {
             let next_room_number = room_number.checked_add(1).context("too many rooms")?;
             init.room_number = init.room_number.max(next_room_number);
 
-            website_init.rankings.add(now, &race);
+            website_init.rankings.add_race(now, &race);
             website_init.stats.add(&race);
         }
 

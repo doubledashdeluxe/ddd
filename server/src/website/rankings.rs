@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::hash_map::{Entry, HashMap};
+use std::collections::HashMap;
 use std::fmt::{self, Display, Result, Write};
 
 use jiff::civil::Date;
@@ -11,6 +11,7 @@ use crate::kart::{Platform, Region};
 use crate::player::Name;
 use crate::results;
 use crate::sorted::Sorted;
+use crate::storage::Player;
 use crate::storage::race::{Race, Version};
 use crate::website::backend::Backend;
 use crate::website::combo::Combo;
@@ -28,7 +29,6 @@ pub struct Rankings {
     versions: CounterRanking<Version, u64>,
     regions: CounterRanking<Region, u64>,
     platforms: CounterRanking<Platform, u64>,
-    player_latest_races: [HashMap<u64, u64>; MODE_INDEX_COUNT],
     player_mmrs: [Sorted<u64, Reverse<u16>>; MODE_INDEX_COUNT],
     player_races: CounterRanking<u64, u64>,
     player_times: CounterRanking<u64, Duration>,
@@ -44,7 +44,14 @@ pub struct Rankings {
 }
 
 impl Rankings {
-    pub fn add(&mut self, now: Date, race: &Race) {
+    pub fn add_player(&mut self, player: &Player) {
+        for (mode, player_mmr) in &player.mmrs {
+            let mmrs = &mut self.player_mmrs[*mode as usize];
+            mmrs.modify(player.number, |mmr| mmr.0 = player_mmr.mmr());
+        }
+    }
+
+    pub fn add_race(&mut self, now: Date, race: &Race) {
         let date = race.start.to_zoned_datetime(TimeZone::UTC).into();
         self.versions.add(now, date, race.version.clone(), 1);
         self.courses.add(now, date, race.course_hash, 1);
@@ -57,15 +64,6 @@ impl Rankings {
             self.regions.add(now, date, kart.region, 1);
             self.platforms.add(now, date, kart.platform.clone(), 1);
             for player in &kart.players {
-                let latest_races = &mut self.player_latest_races[race.mode as usize];
-                match latest_races.entry(player.number) {
-                    Entry::Occupied(o) if *o.get() >= race.number => (),
-                    e => {
-                        e.insert_entry(race.number);
-                        let mmrs = &mut self.player_mmrs[race.mode as usize];
-                        mmrs.modify(player.number, |mmr| mmr.0 = player.mmr.mmr());
-                    }
-                }
                 self.player_races.add(now, date, player.number, 1);
                 self.player_times.add(now, date, player.number, duration);
             }
