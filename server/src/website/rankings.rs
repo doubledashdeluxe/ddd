@@ -46,6 +46,9 @@ pub struct Rankings {
 impl Rankings {
     pub fn add_player(&mut self, player: &Player) {
         for (mode, player_mmr) in &player.mmrs {
+            if player_mmr.0.uncertainty >= 25.0 / 12.0 {
+                continue;
+            }
             let mmrs = &mut self.player_mmrs[*mode as usize];
             mmrs.modify(player.number, |mmr| mmr.0 = player_mmr.mmr());
         }
