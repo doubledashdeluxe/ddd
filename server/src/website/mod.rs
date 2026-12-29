@@ -1,3 +1,4 @@
+pub use crate::website::duration::Duration;
 pub use crate::website::init::Init;
 pub use crate::website::message::{Batch, Message};
 pub use crate::website::worker::Worker;

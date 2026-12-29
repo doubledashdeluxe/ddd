@@ -240,7 +240,7 @@ impl Room {
         matches!(self.options.format(), RoomOptionFormat::Duel)
     }
 
-    const fn has_teams(&self) -> bool {
+    pub const fn has_teams(&self) -> bool {
         matches!(self.options.format(), RoomOptionFormat::TeamsOf2 | RoomOptionFormat::TeamsOf4)
     }
 
@@ -284,6 +284,10 @@ impl Room {
                     break;
                 }
             }
+        }
+
+        for (kart, team) in iter::zip(&mut self.karts, teams) {
+            kart.team = *team;
         }
     }
 

@@ -34,6 +34,7 @@ mod room;
 mod rooms;
 mod s3;
 mod sender;
+mod ser;
 pub mod server;
 mod shard;
 pub mod sighup;

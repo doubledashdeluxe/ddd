@@ -34,7 +34,8 @@ pub struct Config {
     pub s3_region: Option<String>,
     pub s3_access_key: Option<Credential>,
     pub s3_secret_key: Option<Credential>,
-    pub discord_webhook: Option<Credential>,
+    pub discord_rooms_webhook: Option<Credential>,
+    pub discord_race_webhook: Option<Credential>,
     pub denied_clients: DeniedClients,
     pub denied_names: DeniedNames,
 }
@@ -53,7 +54,8 @@ impl Config {
         };
         config.s3_access_key = Credential::load(credentials_path, "s3-access-key")?;
         config.s3_secret_key = Credential::load(credentials_path, "s3-secret-key")?;
-        config.discord_webhook = Credential::load(credentials_path, "discord-webhook")?;
+        config.discord_rooms_webhook = Credential::load(credentials_path, "discord-rooms-webhook")?;
+        config.discord_race_webhook = Credential::load(credentials_path, "discord-match-webhook")?;
         let config_path = config_path.parent().unwrap();
         config.denied_clients = DeniedClients::read(config_path)?;
         config.denied_names = DeniedNames::read(config_path)?;
@@ -90,7 +92,8 @@ impl Default for Config {
             s3_region: None,
             s3_access_key: None,
             s3_secret_key: None,
-            discord_webhook: None,
+            discord_rooms_webhook: None,
+            discord_race_webhook: None,
             denied_clients: DeniedClients::default(),
             denied_names: DeniedNames::default(),
         }

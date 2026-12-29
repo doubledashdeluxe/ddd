@@ -1,19 +1,21 @@
-use std::fmt::{self, Display, Formatter};
+use std::fmt::{Display, Formatter, Result};
 
 use heapless::Vec;
-use serde::{Serialize, Serializer};
+use serde::Serialize;
 
 use crate::base64;
 use crate::courses::{Course, Courses};
 use crate::formats::online::*;
-use crate::player::Name;
+use crate::ser;
 use crate::storage;
 use crate::storage::race::Team;
+use crate::webhook::parts::{AvatarUrl, Footer, Kart, PlayersValue, RoomName, RoomUrl};
+use crate::webhook::util;
 
 #[derive(Serialize)]
 pub struct Race<'a> {
     username: &'a str,
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     avatar_url: AvatarUrl<'a>,
     embeds: (Embed<'a>,),
 }
@@ -26,9 +28,10 @@ impl<'a> Race<'a> {
         race: &mut storage::Race,
     ) -> Self {
         let avatar_url = AvatarUrl { base_url: url };
+        let room_number = race.room_number;
         let author = Author {
-            name: AuthorName { room_number: race.room_number, has_host: race.host_pk.is_some() },
-            url: AuthorUrl { base_url: url, room_number: race.room_number },
+            name: RoomName { room_number: Some(room_number), has_host: race.host_pk.is_some() },
+            url: RoomUrl { base_url: url, room_number },
         };
         let course_value = courses
             .get(&race.course_hash)
@@ -42,8 +45,8 @@ impl<'a> Race<'a> {
             .map(|kart| Kart {
                 team: kart.team,
                 names: kart.players.iter().map(|player| player.name).collect(),
-                time: kart.result_time,
-                point_diff: i32::from(kart.result_points) - i32::from(kart.points),
+                time: Some(kart.result_time),
+                point_diff: Some(i32::from(kart.result_points) - i32::from(kart.points)),
                 points: kart.result_points,
             })
             .collect();
@@ -78,56 +81,23 @@ impl<'a> Race<'a> {
     }
 }
 
-struct AvatarUrl<'a> {
-    base_url: &'a str,
-}
-
-impl Display for AvatarUrl<'_> {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "{}/icon.png", self.base_url)
-    }
-}
-
 #[derive(Serialize)]
 struct Embed<'a> {
     author: Author<'a>,
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     title: Title,
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     url: Url<'a>,
     fields: Fields<'a>,
-    footer: Footer,
+    footer: Footer<FooterText>,
 }
 
 #[derive(Serialize)]
 struct Author<'a> {
-    #[serde(serialize_with = "serialize_display")]
-    name: AuthorName,
-    #[serde(serialize_with = "serialize_display")]
-    url: AuthorUrl<'a>,
-}
-
-struct AuthorName {
-    room_number: u64,
-    has_host: bool,
-}
-
-impl Display for AuthorName {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        let name = if self.has_host { "Personal" } else { "Worldwide" };
-        write!(f, "{name} Room #{}", self.room_number)
-    }
-}
-
-struct AuthorUrl<'a> {
-    base_url: &'a str,
-    room_number: u64,
-}
-
-impl Display for AuthorUrl<'_> {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "{}/rooms/{}", self.base_url, self.room_number)
-    }
+    #[serde(serialize_with = "ser::serialize_display")]
+    name: RoomName,
+    #[serde(serialize_with = "ser::serialize_display")]
+    url: RoomUrl<'a>,
 }
 
 struct Title {
@@ -136,7 +106,7 @@ struct Title {
 }
 
 impl Display for Title {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+    fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{} #{}", self.mode, self.race_number)
     }
 }
@@ -147,7 +117,7 @@ struct Url<'a> {
 }
 
 impl Display for Url<'_> {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+    fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}/matches/{}", self.base_url, self.race_number)
     }
 }
@@ -161,7 +131,7 @@ enum Fields<'a> {
 
 #[derive(Serialize)]
 struct CourseField<'a> {
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     name: CourseName,
     value: CourseValue<'a>,
 }
@@ -171,7 +141,7 @@ struct CourseName {
 }
 
 impl Display for CourseName {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+    fn fmt(&self, f: &mut Formatter) -> Result {
         let name = if self.is_race { "Course" } else { "Stage" };
         write!(f, "{name}")
     }
@@ -180,7 +150,7 @@ impl Display for CourseName {
 #[derive(Serialize)]
 #[serde(untagged)]
 enum CourseValue<'a> {
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     Course(&'a Course),
     #[serde(with = "base64")]
     Hash([u8; 32]),
@@ -189,62 +159,14 @@ enum CourseValue<'a> {
 #[derive(Serialize)]
 struct PlayersField {
     name: &'static str,
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     value: PlayersValue,
-}
-
-struct PlayersValue {
-    karts: Vec<Kart, MAX_ROOM_KART_COUNT>,
-}
-
-impl Display for PlayersValue {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        let max_name_count = self.karts.iter().map(|kart| kart.names.len()).max().unwrap_or(0);
-
-        let point_diff_width = point_diff_width(self.karts.iter().map(|kart| kart.point_diff));
-
-        let points_width = points_width(self.karts.iter().map(|kart| kart.points));
-
-        for (rank, kart) in self.karts.iter().enumerate() {
-            if rank != 0 {
-                writeln!(f)?;
-            }
-            write!(f, "`{} ", rank_emoji(rank))?;
-
-            write!(f, "{} ", team_emoji(kart.team))?;
-
-            for i in 0..max_name_count {
-                let name: Option<[u8; _]> = kart.names.get(i).map(|name| (*name).into());
-                let name = name.as_ref().and_then(|name| str::from_utf8(name).ok());
-                let name = name.unwrap_or("   ");
-                write!(f, "{name} ")?;
-            }
-
-            let milliseconds = kart.time % 1000;
-            let seconds = kart.time / 1000;
-            let minutes = seconds / 60;
-            let seconds = seconds % 60;
-            write!(f, "{minutes:02}:{seconds:02}:{milliseconds:03} ")?;
-
-            write!(f, "{:+point_diff_width$} {:points_width$}`", kart.point_diff, kart.points)?;
-        }
-
-        Ok(())
-    }
-}
-
-struct Kart {
-    team: u8,
-    names: Vec<Name, MAX_KART_PLAYER_COUNT>,
-    time: u32,
-    point_diff: i32,
-    points: u16,
 }
 
 #[derive(Serialize)]
 struct TeamsField {
     name: &'static str,
-    #[serde(serialize_with = "serialize_display")]
+    #[serde(serialize_with = "ser::serialize_display")]
     value: TeamsValue,
 }
 
@@ -254,18 +176,19 @@ struct TeamsValue {
 }
 
 impl Display for TeamsValue {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        let point_diff_width = point_diff_width(self.teams.iter().map(|team| team.point_diff));
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        let point_diff_width =
+            util::point_diff_width(self.teams.iter().map(|team| Some(team.point_diff)));
 
-        let points_width = points_width(self.teams.iter().map(|team| team.points));
+        let points_width = util::points_width(self.teams.iter().map(|team| team.points));
 
         for (rank, team) in self.teams.iter().enumerate() {
             if rank != 0 {
                 writeln!(f)?;
             }
-            write!(f, "`{} ", rank_emoji(rank))?;
+            write!(f, "`{} ", util::rank_emoji(rank))?;
 
-            write!(f, "{} ", team_emoji(team.team))?;
+            write!(f, "{} ", util::team_emoji(team.team))?;
 
             if self.has_host {
                 write!(f, "{:+point_diff_width$} {:points_width$}`", team.point_diff, team.points)?;
@@ -276,12 +199,6 @@ impl Display for TeamsValue {
 
         Ok(())
     }
-}
-
-#[derive(Serialize)]
-struct Footer {
-    #[serde(serialize_with = "serialize_display")]
-    text: FooterText,
 }
 
 struct FooterText {
@@ -295,7 +212,7 @@ struct FooterText {
 }
 
 impl Display for FooterText {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+    fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}", self.frame_rate)?;
 
         if let Some(engine_size) = self.engine_size {
@@ -321,45 +238,4 @@ impl Display for FooterText {
 
         Ok(())
     }
-}
-
-fn point_diff_width(point_diffs: impl Iterator<Item = i32>) -> usize {
-    point_diffs
-        .filter_map(|point_diff| point_diff.unsigned_abs().checked_ilog10())
-        .max()
-        .map_or(1, |width| width + 2) as usize
-}
-
-fn points_width(points: impl Iterator<Item = u16>) -> usize {
-    points.filter_map(u16::checked_ilog10).max().unwrap_or(0) as usize + 1
-}
-
-const fn rank_emoji(rank: usize) -> &'static str {
-    match rank {
-        0 => "\u{1f947}",
-        1 => "\u{1f948}",
-        2 => "\u{1f949}",
-        3 => "4\u{fe0f}\u{20e3}",
-        4 => "5\u{fe0f}\u{20e3}",
-        5 => "6\u{fe0f}\u{20e3}",
-        6 => "7\u{fe0f}\u{20e3}",
-        _ => "8\u{fe0f}\u{20e3}",
-    }
-}
-
-const fn team_emoji(team: u8) -> &'static str {
-    match team {
-        0 => "\u{2764}\u{fe0f}",
-        1 => "\u{1f499}",
-        2 => "\u{1f49a}",
-        3 => "\u{1f49b}",
-        4 => "\u{1fa77}",
-        5 => "\u{1f90e}",
-        6 => "\u{1fa75}",
-        _ => "\u{1f49c}",
-    }
-}
-
-fn serialize_display<S: Serializer>(x: &impl Display, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_str(x)
 }

@@ -65,9 +65,15 @@ pub fn spawn(
     );
     Builder::new().name("website".to_owned()).spawn(|| website_worker.run())?;
 
-    let (webhook_race_sender, webhook_race_receiver) =
+    let (webhook_message_sender, webhook_message_receiver) =
         mpsc::sync_channel(config.load().max_rooms_per_frame_rate / 10);
-    let webhook_worker = WebhookWorker::new(config.clone(), courses.clone(), webhook_race_receiver);
+    let webhook_worker = WebhookWorker::new(
+        config.clone(),
+        courses.clone(),
+        webhook_message_receiver,
+        base_path.as_ref(),
+        rooms.clone(),
+    );
     Builder::new().name("webhook".to_owned()).spawn(|| webhook_worker.run())?;
 
     let storage_worker = StorageWorker::new(
@@ -75,7 +81,7 @@ pub fn spawn(
         batch_receiver,
         storage_init,
         website_message_sender,
-        webhook_race_sender,
+        webhook_message_sender,
         clients.clone(),
         rooms.clone(),
     );

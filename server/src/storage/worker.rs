@@ -27,7 +27,8 @@ use crate::storage::race::Race;
 use crate::storage::replay;
 use crate::storage::stats::Stats;
 use crate::util;
-use crate::website::{Batch as WebsiteBatch, Message};
+use crate::webhook::Message as WebhookMessage;
+use crate::website::{Batch as WebsiteBatch, Message as WebsiteMessage};
 
 #[derive(Debug)]
 pub struct Worker {
@@ -45,8 +46,8 @@ pub struct Worker {
     tmp_path_buf: PathBuf,
     path_buf: String,
     s3: S3,
-    website_message_sender: SyncSender<Message>,
-    webhook_race_sender: SyncSender<Race>,
+    website_message_sender: SyncSender<WebsiteMessage>,
+    webhook_message_sender: SyncSender<WebhookMessage>,
     clients: Arc<Clients>,
     rooms: Arc<Rooms>,
 }
@@ -56,8 +57,8 @@ impl Worker {
         config: SharedConfig,
         batch_receiver: Receiver<Batch>,
         init: Init,
-        website_message_sender: SyncSender<Message>,
-        webhook_race_sender: SyncSender<Race>,
+        website_message_sender: SyncSender<WebsiteMessage>,
+        webhook_message_sender: SyncSender<WebhookMessage>,
         clients: Arc<Clients>,
         rooms: Arc<Rooms>,
     ) -> Self {
@@ -77,7 +78,7 @@ impl Worker {
             path_buf: String::new(),
             s3: S3::default(),
             website_message_sender,
-            webhook_race_sender,
+            webhook_message_sender,
             clients,
             rooms,
         }
@@ -109,8 +110,10 @@ impl Worker {
                 self.write_replay(config, batch).log_err();
 
                 let website_batch = WebsiteBatch { players, race: race.clone() };
-                self.website_message_sender.try_send(Message::Batch(website_batch)).log_err();
-                self.webhook_race_sender.try_send(race).log_err();
+                self.website_message_sender
+                    .try_send(WebsiteMessage::Batch(website_batch))
+                    .log_err();
+                self.webhook_message_sender.try_send(WebhookMessage::Race(race)).log_err();
 
                 continue;
             }
@@ -129,7 +132,8 @@ impl Worker {
 
             self.write_stats(config, &stats).log_err();
 
-            self.website_message_sender.try_send(Message::Stats(stats)).log_err();
+            self.website_message_sender.try_send(WebsiteMessage::Stats(stats)).log_err();
+            self.webhook_message_sender.try_send(WebhookMessage::Stats(stats)).log_err();
 
             next_tick += Duration::from_secs(60);
         }

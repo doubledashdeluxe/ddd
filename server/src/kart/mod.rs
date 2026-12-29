@@ -18,6 +18,7 @@ pub struct Kart {
     platform: Platform,
     players: Vec<Player, MAX_KART_PLAYER_COUNT>,
     pub start_index: u8,
+    pub team: u8,
     pub points: u16,
 }
 
@@ -34,6 +35,7 @@ impl Kart {
             platform,
             players,
             start_index: MAX_ROOM_KART_COUNT as u8,
+            team: 0,
             points: 0,
         }
     }
