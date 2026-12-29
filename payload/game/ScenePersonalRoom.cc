@@ -576,7 +576,7 @@ bool ScenePersonalRoom::clientStateRoom(const ClientStateRoomReadInfo &readInfo)
         }
     }
 
-    const RoomOptions &options = m_isHost ? m_writeInfo.options : info->options;
+    const RoomOptions &options = (!m_isReplay && m_isHost) ? m_writeInfo.options : info->options;
     u8 format = options.format;
     u8 maxTeamSize;
     switch (format) {
