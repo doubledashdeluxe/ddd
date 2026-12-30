@@ -50,7 +50,8 @@ impl<'a> Race<'a> {
                 points: kart.result_points,
             })
             .collect();
-        let players_field = PlayersField { name: "Players", value: PlayersValue { karts } };
+        let players_field =
+            PlayersField { name: "Players", value: PlayersValue { karts, has_ranks: true } };
         let fields = if race.format == RoomOptionFormat::FreeForAll {
             Fields::FreeForAll(course_field, players_field)
         } else {

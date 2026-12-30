@@ -56,7 +56,7 @@ impl<'a> Rooms<'a> {
                 let room_embed = RoomEmbed {
                     title: RoomName { room_number, has_host: room.has_host() },
                     url: room_number.map(|room_number| RoomUrl { base_url: url, room_number }),
-                    fields: (Field::new("Players", PlayersValue { karts }),),
+                    fields: (Field::new("Players", PlayersValue { karts, has_ranks: false }),),
                     footer: Footer { text: footer_text },
                 };
                 embeds.push(Embed::Room(room_embed)).is_ok()

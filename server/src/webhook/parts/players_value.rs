@@ -8,6 +8,7 @@ use crate::webhook::util;
 
 pub struct PlayersValue {
     pub karts: Vec<Kart, MAX_ROOM_KART_COUNT>,
+    pub has_ranks: bool,
 }
 
 impl Display for PlayersValue {
@@ -23,7 +24,11 @@ impl Display for PlayersValue {
             if rank != 0 {
                 writeln!(f)?;
             }
-            write!(f, "`{} ", util::rank_emoji(rank))?;
+            if self.has_ranks {
+                write!(f, "`{} ", util::rank_emoji(rank))?;
+            } else {
+                write!(f, "`")?;
+            }
 
             write!(f, "{} ", util::team_emoji(kart.team))?;
 
