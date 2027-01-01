@@ -5,6 +5,7 @@ use std::time::Instant;
 use heapless::Vec;
 use serde::{Serialize, Serializer};
 
+use crate::base64;
 use crate::formats::online::*;
 use crate::formats::version;
 use crate::rooms;
@@ -30,15 +31,16 @@ impl<'a> Rooms<'a> {
         rooms: &rooms::Rooms,
     ) -> Self {
         let avatar_url = AvatarUrl { base_url: url };
-        let player_count_field = Field::new("Players", stats.player_count);
-        let room_count_field = Field::new("Rooms", stats.room_count);
-        let version_field = Field::new("Version", version::VERSION);
+        let player_count_field = Field::new("Players", stats.player_count, true);
+        let room_count_field = Field::new("Rooms", stats.room_count, true);
+        let version_field = Field::new("Version", version::VERSION, true);
         let stats_embed =
             StatsEmbed { fields: (player_count_field, room_count_field, version_field) };
         let mut embeds = Vec::from_array([Embed::Stats(stats_embed)]);
         for frame_rate in FrameRate::VARIANTS {
             rooms.iter(frame_rate, |room| {
                 let room_number = room_numbers.get(&room.id()).copied();
+                let pack_field = Field::new("Pack", PackValue { hash: *room.pack().hash() }, false);
                 let karts = room
                     .karts()
                     .iter()
@@ -51,6 +53,8 @@ impl<'a> Rooms<'a> {
                         points: kart.points,
                     })
                     .collect();
+                let players_field =
+                    Field::new("Players", PlayersValue { karts, has_ranks: false }, false);
                 let footer_text = RoomFooterText {
                     mode: room.mode_index(),
                     frame_rate,
@@ -60,7 +64,7 @@ impl<'a> Rooms<'a> {
                 let room_embed = RoomEmbed {
                     title: RoomName { room_number, has_host: room.has_host() },
                     url: room_number.map(|room_number| RoomUrl { base_url: url, room_number }),
-                    fields: (Field::new("Players", PlayersValue { karts, has_ranks: false }),),
+                    fields: (pack_field, players_field),
                     footer: Footer { text: footer_text },
                 };
                 embeds.push(Embed::Room(room_embed)).is_ok()
@@ -89,7 +93,7 @@ struct RoomEmbed<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(serialize_with = "serialize_room_url")]
     url: Option<RoomUrl<'a>>,
-    fields: (Field<PlayersValue>,),
+    fields: (Field<PackValue>, Field<PlayersValue>),
     footer: Footer<RoomFooterText>,
 }
 
@@ -99,6 +103,16 @@ fn serialize_room_url<S: Serializer>(
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     ser::serialize_display(room_url.as_ref().unwrap(), serializer)
+}
+
+struct PackValue {
+    hash: [u8; 32],
+}
+
+impl Display for PackValue {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        base64::display(&self.hash).fmt(f)
+    }
 }
 
 struct RoomFooterText {
@@ -130,7 +144,7 @@ struct Field<T: Display> {
 }
 
 impl<T: Display> Field<T> {
-    const fn new(name: &'static str, value: T) -> Self {
-        Self { name, value, inline: true }
+    const fn new(name: &'static str, value: T, inline: bool) -> Self {
+        Self { name, value, inline }
     }
 }
