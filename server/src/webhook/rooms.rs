@@ -51,8 +51,12 @@ impl<'a> Rooms<'a> {
                         points: kart.points,
                     })
                     .collect();
-                let footer_text =
-                    RoomFooterText { frame_rate, mode: room.mode_index(), start: room.start() };
+                let footer_text = RoomFooterText {
+                    mode: room.mode_index(),
+                    frame_rate,
+                    spectator_count: room.spectator_count(),
+                    start: room.start(),
+                };
                 let room_embed = RoomEmbed {
                     title: RoomName { room_number, has_host: room.has_host() },
                     url: room_number.map(|room_number| RoomUrl { base_url: url, room_number }),
@@ -98,15 +102,22 @@ fn serialize_room_url<S: Serializer>(
 }
 
 struct RoomFooterText {
-    frame_rate: FrameRate,
     mode: ModeIndex,
+    frame_rate: FrameRate,
+    spectator_count: usize,
     start: Instant,
 }
 
 impl Display for RoomFooterText {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "{} · {}", self.mode, self.frame_rate)?;
+
+        if self.spectator_count != 0 {
+            write!(f, " · \u{1f440} {}", self.spectator_count)?;
+        }
+
         let uptime = Duration(self.start.elapsed());
-        write!(f, "{} · {} · {}", self.frame_rate, self.mode, uptime)
+        write!(f, " · {uptime}")
     }
 }
 
