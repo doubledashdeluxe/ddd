@@ -70,6 +70,7 @@ impl<'a> Race<'a> {
             has_host: race.host_pk.is_some(),
             race_count: race.race_count,
             race_index: race.race_index,
+            spectator_count: race.spectator_count,
         };
         let embed = Embed {
             author,
@@ -210,6 +211,7 @@ struct FooterText {
     has_host: bool,
     race_count: u8,
     race_index: u8,
+    spectator_count: u64,
 }
 
 impl Display for FooterText {
@@ -235,6 +237,10 @@ impl Display for FooterText {
             write!(f, " · {}/{}", self.race_index + 1, self.race_count)?;
         } else {
             write!(f, " · #{}", self.race_index + 1)?;
+        }
+
+        if self.spectator_count != 0 {
+            write!(f, " · \u{1f440} {}", self.spectator_count)?;
         }
 
         Ok(())
