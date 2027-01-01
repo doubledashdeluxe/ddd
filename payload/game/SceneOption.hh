@@ -8,22 +8,26 @@
 class Option {
 public:
     enum {
-        Sound = 0,
-        Volume = 1,
-        Rumble = 2,
-        Ghosts = 3,
-        Items = 4,
-        Laps = 5,
-        P1RearView = 6,
-        P2RearView = 7,
-        P3RearView = 8,
-        P4RearView = 9,
-        AspectRatio = 10,
-        CourseSelectionOrder = 11,
-        Count = 12,
+        Menu = 0,
+        Sound = 1,
+        Volume = 2,
+        Rumble = 3,
+        Ghosts = 4,
+        Items = 5,
+        Laps = 6,
+        P1RearView = 7,
+        P2RearView = 8,
+        P3RearView = 9,
+        P4RearView = 10,
+        AspectRatio = 11,
+        CourseSelectionOrder = 12,
+        Count = 13,
     };
 
-    static Array<bool, Option::Count> AllOptions();
+    static Array<bool, Option::Count> AudioOptions();
+    static Array<bool, Option::Count> ControlOptions();
+    static Array<bool, Option::Count> GameplayOptions();
+    static Array<bool, Option::Count> VisualOptions();
 
 private:
     Option();
@@ -31,8 +35,7 @@ private:
 
 class SceneOption : public Scene {
 public:
-    SceneOption(JKRArchive *archive, JKRHeap *heap, const char *assetBase,
-            Array<bool, Option::Count> sceneOptions, u8 pageIndex);
+    SceneOption(JKRArchive *archive, JKRHeap *heap);
     ~SceneOption() override;
     void init() override;
     void draw() override;
@@ -52,6 +55,8 @@ private:
     typedef void (SceneOption::*State)();
 
     void slideIn();
+    void switchSlideIn();
+    void switchSlideOut();
     void slideOut();
     void idle();
     void scrollUp();
@@ -60,6 +65,8 @@ private:
     void nextScene();
 
     void stateSlideIn();
+    void stateSwitchSlideIn();
+    void stateSwitchSlideOut();
     void stateSlideOut();
     void stateIdle();
     void stateScrollUp();
@@ -79,8 +86,11 @@ private:
     void showOptions();
     void showArrows();
     void hideArrows();
+    u32 getOption(u8 pageIndex, u8 index) const;
     u32 getOption(u8 index) const;
     u32 currentOption() const;
+    u8 getNextMenuScene(bool goingRight) const;
+    void resetAnimationFrames();
 
     State m_state;
     u32 m_entryIndex;
@@ -89,23 +99,27 @@ private:
     Array<u8, Option::Count> m_unsavedValues;
     u8 m_timeBeforeRumbleEnd;
     J2DScreen m_backgroundScreen;
-    J2DScreen m_mainScreen;
+    // Any J2D elements that are specific to a set of .blo/animation files
+    // are all loaded at the constructor and kept in an array.
+    const static int SceneOptionPageCount = 4;
+    Array<J2DScreen, SceneOptionPageCount> m_mainScreens;
     J2DScreen m_arrowScreen;
     J2DAnmBase *m_backgroundAnmTextureSRTKey;
-    J2DAnmBase *m_mainAnmTransform;
-    J2DAnmBase *m_scrollAnmTransform;
-    J2DAnmBase *m_cursorAnmTransform;
-    Array<J2DAnmBase *, Entry::Count> m_entryAnmTransforms;
-    Array<J2DAnmBase *, Option::Count> m_optionAnmTransforms;
-    Array<J2DAnmBase *, Option::Count> m_optionLeftAnmTransforms;
-    Array<J2DAnmBase *, Option::Count> m_optionLeftAnmTevRegKeys;
-    Array<J2DAnmBase *, Option::Count> m_optionRightAnmTransforms;
-    Array<J2DAnmBase *, Option::Count> m_optionRightAnmTevRegKeys;
-    Array<J2DAnmBase *, Option::Count> m_optionLoopAnmTransforms;
-    Array<J2DAnmBase *, Option::Count> m_optionLoopAnmTextureSRTKeys;
-    J2DAnmBase *m_volumeAnmTransform;
-    J2DAnmBase *m_volumeAnmTextureSRTKey;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_mainAnmTransforms;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_scrollAnmTransforms;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_cursorAnmTransforms;
+    Array<Array<J2DAnmBase *, Entry::Count>, SceneOptionPageCount> m_entryAnmTransforms;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionAnmTransforms;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionLeftAnmTransforms;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionLeftAnmTevRegKeys;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionRightAnmTransforms;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionRightAnmTevRegKeys;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionLoopAnmTransforms;
+    Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionLoopAnmTextureSRTKeys;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_volumeAnmTransforms;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_volumeAnmTextureSRTKeys;
     J2DAnmBase *m_arrowAnmTransform;
+    // All .blo relevant frames are reset whenever the displayed menu page loads.
     u16 m_backgroundAnmTextureSRTKeyFrame;
     u8 m_mainAnmTransformFrame;
     u8 m_scrollAnmTransformFrame;
@@ -125,12 +139,14 @@ private:
     s32 m_titleLineDirection;
     Array<u8, Option::Count> m_optionAlphas;
     Array<u8, 2> m_arrowAlphas;
-    Array<bool, Option::Count> m_options;
-    Array<u8, Option::Count> m_optionIndices; // maps index to the actual Option.
-    u8 m_optionCount;                         // Used for m_rowIndex / scrolling calculations.
+    Array<Array<bool, Option::Count>, SceneOptionPageCount> m_options;
+    Array<Array<u8, Option::Count>, SceneOptionPageCount>
+            m_optionIndices;                        // maps index to the actual Option.
+    Array<u8, SceneOptionPageCount> m_optionCounts; // Used for m_rowIndex / scrolling calculations.
     u8 m_optionPageIndex;
+    s8 m_nextOptionPageIndex;
+    bool m_optionPageMovementDirection;
 
-    static const u8 MaxPageIndex = 1;
     static const u32 ValueCounts[Option::Count];
     static const char *const EntryNames[Entry::Count];
 };

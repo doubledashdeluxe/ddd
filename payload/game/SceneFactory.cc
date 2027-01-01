@@ -140,8 +140,7 @@ Scene *SceneFactory::createScene(s32 sceneType, JKRHeap *heap) {
         break;
     case SceneType::Option:
         sysDebug->setHeapGroup("Option", heap);
-        scene = new (heap, 0x0)
-                SceneOption(m_archives[ArchiveType::Option], heap, "", Option::AllOptions(), 0);
+        scene = new (heap, 0x0) SceneOption(m_archives[ArchiveType::Option], heap);
         break;
     case SceneType::PackSelect:
         sysDebug->setHeapGroup("PackSelect", heap);

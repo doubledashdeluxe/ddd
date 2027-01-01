@@ -13,51 +13,178 @@
 #include <jsystem/J2DPicture.hh>
 
 #include <portable/Algorithm.hh>
+#include <portable/Log.hh>
 
 extern "C" {
 #include <stdio.h>
 #include <stdlib.h>
 }
 
-Array<bool, Option::Count> Option::AllOptions() {
-    Array<bool, Option::Count> options(true);
+Array<bool, Option::Count> Option::AudioOptions() {
+    Array<bool, Option::Count> options(false);
+    options[Option::Menu] = options[Option::Sound] = options[Option::Volume] = true;
     return options;
 }
 
-SceneOption::SceneOption(JKRArchive *archive, JKRHeap *heap, const char *sceneType,
-        Array<bool, Option::Count> sceneOptions, u8 pageIndex)
+Array<bool, Option::Count> Option::ControlOptions() {
+    Array<bool, Option::Count> options(false);
+    options[Option::Menu] = options[Option::Rumble] = true;
+    options[Option::P1RearView] = options[Option::P2RearView] = options[Option::P3RearView] =
+            options[Option::P4RearView] = true;
+    return options;
+}
+
+Array<bool, Option::Count> Option::GameplayOptions() {
+    Array<bool, Option::Count> options(false);
+    options[Option::Menu] = true;
+    options[Option::Ghosts] = options[Option::Items] = options[Option::Laps] = true;
+    return options;
+}
+
+Array<bool, Option::Count> Option::VisualOptions() {
+    Array<bool, Option::Count> options(false);
+    options[Option::Menu] = true;
+    options[Option::AspectRatio] = options[Option::CourseSelectionOrder] = true;
+    return options;
+}
+
+SceneOption::SceneOption(JKRArchive *archive, JKRHeap *heap)
     : Scene(archive, heap)
     , m_titleLine(archive, heap, "option_title_line") {
-    m_optionCount = 0;
-    m_options = sceneOptions;
-    for (u32 i = 0; i < m_options.count(); i++) {
-        if (m_options[i]) {
-            m_optionIndices[m_optionCount] = i;
-            m_optionCount++;
-        }
-    }
-
     // m_entryIndex and m_rowIndex are indices into m_optionIndices
     // NOT the raw list of Options.
     m_entryIndex = 0;
     m_rowIndex = 0;
-
-    m_optionPageIndex = pageIndex;
+    m_optionPageIndex = 0;
 
     SceneFactory *sceneFactory = SceneFactory::Instance();
     JKRArchive *ghostDataArchive = sceneFactory->archive(SceneFactory::ArchiveType::GhostData);
 
-    char bloName[35] = "";
-    snprintf(bloName, Count(bloName), "Option%s.blo", sceneType);
-    char bckName[35] = "";
-    snprintf(bckName, Count(bckName), "Option%s.bck", sceneType);
-    char btkName[35] = "";
-    snprintf(btkName, Count(btkName), "Option%s.btk", sceneType);
-    char brkName[35] = "";
-    snprintf(brkName, Count(brkName), "Option%s.brk", sceneType);
+    const char *assetBases[4] = {"Audio", "Controls", "Gameplay", "Visuals"};
+    m_options[0] = Option::AudioOptions();
+    m_options[1] = Option::ControlOptions();
+    m_options[2] = Option::GameplayOptions();
+    m_options[3] = Option::VisualOptions();
+    for (u8 i = 0; i < 4; i++) {
+        const char *assetBase = assetBases[i];
+        char bloName[35] = "";
+        snprintf(bloName, Count(bloName), "Option%s.blo", assetBase);
+        char bckName[35] = "";
+        snprintf(bckName, Count(bckName), "Option%s.bck", assetBase);
+        char btkName[35] = "";
+        snprintf(btkName, Count(btkName), "Option%s.btk", assetBase);
+        char brkName[35] = "";
+        snprintf(brkName, Count(brkName), "Option%s.brk", assetBase);
+
+        m_mainScreens[i].set(bloName, 0x40000, m_archive);
+        m_mainAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+        m_mainScreens[i].search("NOpAll")->setAnimation(m_mainAnmTransforms[i]);
+        m_scrollAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+        m_mainScreens[i].search("NScroll")->setAnimation(m_scrollAnmTransforms[i]);
+        m_cursorAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+
+        u8 optionCount = 0;
+        for (u32 j = 0; j < Option::Count; j++) {
+            if (m_options[i][j]) {
+                m_optionIndices[i][optionCount] = j;
+                optionCount++;
+            }
+        }
+        m_optionCounts[i] = optionCount;
+
+        for (u32 j = 0; j < optionCount + 1; j++) {
+            m_mainScreens[i]
+                    .search("%sCs", EntryNames[getOption(i, j)])
+                    ->setAnimation(m_cursorAnmTransforms[i]);
+        }
+
+        for (u32 j = 0; j < optionCount + 1; j++) {
+            m_entryAnmTransforms[i][j] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            if (getOption(i, j) != Option::Menu) {
+                m_mainScreens[i]
+                        .search("%s_M", EntryNames[getOption(i, j)])
+                        ->setAnimation(m_entryAnmTransforms[i][j]);
+            }
+            if (j < optionCount) {
+                m_mainScreens[i]
+                        .search("NSb%s", EntryNames[getOption(i, j)])
+                        ->setAnimation(m_entryAnmTransforms[i][j]);
+                if (getOption(i, j) == Option::Volume) {
+                    m_mainScreens[i].search("NSbBGM1")->setAnimation(m_entryAnmTransforms[i][j]);
+                }
+            }
+        }
+
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionAnmTransforms[i][j] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            if (getOption(i, j) == Option::Volume) {
+                for (u32 k = 0; k < 3; k++) {
+                    m_mainScreens[i]
+                            .search("SbBGMw%u", j)
+                            ->setAnimation(m_optionAnmTransforms[i][j]);
+                }
+            } else {
+                m_mainScreens[i]
+                        .search("Sb%s_M", EntryNames[getOption(i, j)])
+                        ->setAnimation(m_optionAnmTransforms[i][j]);
+            }
+            if (getOption(i, j) == Option::Laps) {
+                m_mainScreens[i].search("SbLp_M1")->setAnimation(m_optionAnmTransforms[i][j]);
+            }
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionLeftAnmTransforms[i][j] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            m_mainScreens[i]
+                    .search("NSb%sL2", EntryNames[getOption(i, j)])
+                    ->setAnimation(m_optionLeftAnmTransforms[i][j]);
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionLeftAnmTevRegKeys[i][j] = J2DAnmLoaderDataBase::Load(brkName, m_archive);
+            m_optionLeftAnmTevRegKeys[i][j]->searchUpdateMaterialID(&m_mainScreens[i]);
+            m_mainScreens[i]
+                    .search("Sb%sL1", EntryNames[getOption(i, j)])
+                    ->setAnimation(m_optionLeftAnmTevRegKeys[i][j]);
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionRightAnmTransforms[i][j] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            m_mainScreens[i]
+                    .search("NSb%sR2", EntryNames[getOption(i, j)])
+                    ->setAnimation(m_optionRightAnmTransforms[i][j]);
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionRightAnmTevRegKeys[i][j] = J2DAnmLoaderDataBase::Load(brkName, m_archive);
+            m_optionRightAnmTevRegKeys[i][j]->searchUpdateMaterialID(&m_mainScreens[i]);
+            m_mainScreens[i]
+                    .search("Sb%sR1", EntryNames[getOption(i, j)])
+                    ->setAnimation(m_optionRightAnmTevRegKeys[i][j]);
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionLoopAnmTransforms[i][j] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            for (u32 k = 0; k < 2; k++) {
+                m_mainScreens[i]
+                        .search("NSb%s%c1", EntryNames[getOption(i, j)], "LR"[k])
+                        ->setAnimation(m_optionLoopAnmTransforms[i][j]);
+            }
+        }
+        for (u32 j = 0; j < optionCount; j++) {
+            m_optionLoopAnmTextureSRTKeys[i][j] = J2DAnmLoaderDataBase::Load(btkName, m_archive);
+            m_optionLoopAnmTextureSRTKeys[i][j]->searchUpdateMaterialID(&m_mainScreens[i]);
+            for (u32 k = 0; k < 2; k++) {
+                m_mainScreens[i]
+                        .search("Sb%s%c2", EntryNames[getOption(i, j)], "LR"[k])
+                        ->setAnimation(m_optionLoopAnmTextureSRTKeys[i][j]);
+            }
+        }
+        if (m_options[i][Option::Volume]) {
+            m_volumeAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
+            m_mainScreens[i].search("BGMKnob")->setAnimation(m_volumeAnmTransforms[i]);
+            m_volumeAnmTextureSRTKeys[i] = J2DAnmLoaderDataBase::Load(btkName, m_archive);
+            m_volumeAnmTextureSRTKeys[i]->searchUpdateMaterialID(&m_mainScreens[i]);
+            m_mainScreens[i].search("BGMBar2")->setAnimation(m_volumeAnmTextureSRTKeys[i]);
+        }
+    }
 
     m_backgroundScreen.set("OptionBack.blo", 0x1040000, m_archive);
-    m_mainScreen.set(bloName, 0x40000, m_archive);
     m_arrowScreen.set("GDIndexLayout.blo", 0x20000, ghostDataArchive);
 
     m_backgroundScreen.search("Back")->setHasARScale(false, false);
@@ -67,101 +194,14 @@ SceneOption::SceneOption(JKRArchive *archive, JKRHeap *heap, const char *sceneTy
 
     m_backgroundAnmTextureSRTKey = J2DAnmLoaderDataBase::Load("OptionBack.btk", m_archive);
     m_backgroundScreen.setAnimation(m_backgroundAnmTextureSRTKey);
-    m_mainAnmTransform = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-    m_mainScreen.search("NOpAll")->setAnimation(m_mainAnmTransform);
-    m_scrollAnmTransform = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-    m_mainScreen.search("NScroll")->setAnimation(m_scrollAnmTransform);
-    m_cursorAnmTransform = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
-        m_mainScreen.search("%sCs", EntryNames[getOption(i)])->setAnimation(m_cursorAnmTransform);
-    }
 
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
-        m_entryAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        m_mainScreen.search("%s_M", EntryNames[getOption(i)])
-                ->setAnimation(m_entryAnmTransforms[i]);
-        if (i < m_optionCount) {
-            m_mainScreen.search("NSb%s", EntryNames[getOption(i)])
-                    ->setAnimation(m_entryAnmTransforms[i]);
-            if (m_options[Option::Volume] && getOption(i) == Option::Volume) {
-                m_mainScreen.search("NSbBGM1")->setAnimation(m_entryAnmTransforms[i]);
-            }
-        }
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        if (getOption(i) == Option::Volume) {
-            for (u32 j = 0; j < 3; j++) {
-                m_mainScreen.search("SbBGMw%u", j)->setAnimation(m_optionAnmTransforms[i]);
-            }
-        } else {
-            m_mainScreen.search("Sb%s_M", EntryNames[getOption(i)])
-                    ->setAnimation(m_optionAnmTransforms[i]);
-        }
-        if (getOption(i) == Option::Laps) {
-            m_mainScreen.search("SbLp_M1")->setAnimation(m_optionAnmTransforms[i]);
-        }
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLeftAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        m_mainScreen.search("NSb%sL2", EntryNames[getOption(i)])
-                ->setAnimation(m_optionLeftAnmTransforms[i]);
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLeftAnmTevRegKeys[i] = J2DAnmLoaderDataBase::Load(brkName, m_archive);
-        m_optionLeftAnmTevRegKeys[i]->searchUpdateMaterialID(&m_mainScreen);
-        m_mainScreen.search("Sb%sL1", EntryNames[getOption(i)])
-                ->setAnimation(m_optionLeftAnmTevRegKeys[i]);
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionRightAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        m_mainScreen.search("NSb%sR2", EntryNames[getOption(i)])
-                ->setAnimation(m_optionRightAnmTransforms[i]);
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionRightAnmTevRegKeys[i] = J2DAnmLoaderDataBase::Load(brkName, m_archive);
-        m_optionRightAnmTevRegKeys[i]->searchUpdateMaterialID(&m_mainScreen);
-        m_mainScreen.search("Sb%sR1", EntryNames[getOption(i)])
-                ->setAnimation(m_optionRightAnmTevRegKeys[i]);
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLoopAnmTransforms[i] = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        for (u32 j = 0; j < 2; j++) {
-            m_mainScreen.search("NSb%s%c1", EntryNames[getOption(i)], "LR"[j])
-                    ->setAnimation(m_optionLoopAnmTransforms[i]);
-        }
-    }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLoopAnmTextureSRTKeys[i] = J2DAnmLoaderDataBase::Load(btkName, m_archive);
-        m_optionLoopAnmTextureSRTKeys[i]->searchUpdateMaterialID(&m_mainScreen);
-        for (u32 j = 0; j < 2; j++) {
-            m_mainScreen.search("Sb%s%c2", EntryNames[getOption(i)], "LR"[j])
-                    ->setAnimation(m_optionLoopAnmTextureSRTKeys[i]);
-        }
-    }
-    if (m_options[Option::Volume]) {
-        m_volumeAnmTransform = J2DAnmLoaderDataBase::Load(bckName, m_archive);
-        m_mainScreen.search("BGMKnob")->setAnimation(m_volumeAnmTransform);
-        m_volumeAnmTextureSRTKey = J2DAnmLoaderDataBase::Load(btkName, m_archive);
-        m_volumeAnmTextureSRTKey->searchUpdateMaterialID(&m_mainScreen);
-        m_mainScreen.search("BGMBar2")->setAnimation(m_volumeAnmTextureSRTKey);
-    }
     m_arrowAnmTransform = J2DAnmLoaderDataBase::Load("OptionArrow.bck", m_archive);
     for (u32 i = 0; i < 2; i++) {
         m_arrowScreen.search("MArrow%02u", i + 1)->setAnimation(m_arrowAnmTransform);
     }
 
     m_backgroundAnmTextureSRTKeyFrame = 0;
-    m_scrollAnmTransformFrame = 200;
-    m_cursorAnmTransformFrame = 0;
-    m_entryAnmTransformFrames.fill(20);
-    m_optionAnmTransformFrames.fill(30);
-    m_optionLeftAnmTransformFrames.fill(30);
-    m_optionLeftAnmTevRegKeyFrames.fill(0);
-    m_optionRightAnmTransformFrames.fill(30);
-    m_optionRightAnmTevRegKeyFrames.fill(0);
-    m_optionLoopAnmTransformFrames.fill(40);
-    m_optionLoopAnmTextureSRTKeyFrames.fill(0);
+    resetAnimationFrames();
     m_arrowAnmTransformFrame = 0;
 }
 
@@ -180,7 +220,7 @@ void SceneOption::draw() {
     m_graphContext->setViewport();
 
     m_backgroundScreen.draw(0.0f, 0.0f, m_graphContext);
-    m_mainScreen.draw(0.0f, 0.0f, m_graphContext);
+    m_mainScreens[m_optionPageIndex].draw(0.0f, 0.0f, m_graphContext);
 
     m_titleLine.draw(m_graphContext);
 
@@ -199,7 +239,7 @@ void SceneOption::calc() {
 
     m_backgroundAnmTextureSRTKeyFrame = (m_backgroundAnmTextureSRTKeyFrame + 1) % 540;
     m_cursorAnmTransformFrame = (m_cursorAnmTransformFrame + 1) % 90;
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex] + 1; i++) {
         if (i == m_entryIndex) {
             if (m_entryAnmTransformFrames[i] < 25) {
                 m_entryAnmTransformFrames[i]++;
@@ -210,7 +250,7 @@ void SceneOption::calc() {
             }
         }
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
         if (m_optionAnmTransformFrames[i] > 30) {
             m_optionAnmTransformFrames[i]++;
             if (m_optionAnmTransformFrames[i] == 38) {
@@ -255,65 +295,80 @@ void SceneOption::calc() {
             m_optionLoopAnmTextureSRTKeyFrames[i] = 0;
         }
     }
-    if (m_options[Option::Volume]) {
+    if (m_options[m_optionPageIndex][Option::Volume]) {
         m_volumeAnmTransformFrame = 100.0f + m_unsavedValues[Option::Volume] * 99.0f / 20.0f;
         m_volumeAnmTextureSRTKeyFrame = m_unsavedValues[Option::Volume] * 99.0f / 20.0f;
     }
     m_arrowAnmTransformFrame = (m_arrowAnmTransformFrame + 1) % 35;
 
     m_backgroundAnmTextureSRTKey->m_frame = m_backgroundAnmTextureSRTKeyFrame;
-    m_mainAnmTransform->m_frame = m_mainAnmTransformFrame;
-    m_scrollAnmTransform->m_frame = m_scrollAnmTransformFrame;
-    m_cursorAnmTransform->m_frame = m_cursorAnmTransformFrame;
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
-        m_entryAnmTransforms[i]->m_frame = m_entryAnmTransformFrames[i];
+    m_mainAnmTransforms[m_optionPageIndex]->m_frame = m_mainAnmTransformFrame;
+    m_scrollAnmTransforms[m_optionPageIndex]->m_frame = m_scrollAnmTransformFrame;
+    m_cursorAnmTransforms[m_optionPageIndex]->m_frame = m_cursorAnmTransformFrame;
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex] + 1; i++) {
+        m_entryAnmTransforms[m_optionPageIndex][i]->m_frame = m_entryAnmTransformFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionAnmTransforms[i]->m_frame = m_optionAnmTransformFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionAnmTransforms[m_optionPageIndex][i]->m_frame = m_optionAnmTransformFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLeftAnmTransforms[i]->m_frame = m_optionLeftAnmTransformFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionLeftAnmTransforms[m_optionPageIndex][i]->m_frame =
+                m_optionLeftAnmTransformFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLeftAnmTevRegKeys[i]->m_frame = m_optionLeftAnmTevRegKeyFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionLeftAnmTevRegKeys[m_optionPageIndex][i]->m_frame =
+                m_optionLeftAnmTevRegKeyFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionRightAnmTransforms[i]->m_frame = m_optionRightAnmTransformFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionRightAnmTransforms[m_optionPageIndex][i]->m_frame =
+                m_optionRightAnmTransformFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionRightAnmTevRegKeys[i]->m_frame = m_optionRightAnmTevRegKeyFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionRightAnmTevRegKeys[m_optionPageIndex][i]->m_frame =
+                m_optionRightAnmTevRegKeyFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLoopAnmTransforms[i]->m_frame = m_optionLoopAnmTransformFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionLoopAnmTransforms[m_optionPageIndex][i]->m_frame =
+                m_optionLoopAnmTransformFrames[i];
     }
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_optionLoopAnmTextureSRTKeys[i]->m_frame = m_optionLoopAnmTextureSRTKeyFrames[i];
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        m_optionLoopAnmTextureSRTKeys[m_optionPageIndex][i]->m_frame =
+                m_optionLoopAnmTextureSRTKeyFrames[i];
     }
-    if (m_options[Option::Volume]) {
-        m_volumeAnmTransform->m_frame = m_volumeAnmTransformFrame;
-        m_volumeAnmTextureSRTKey->m_frame = m_volumeAnmTextureSRTKeyFrame;
+    if (m_options[m_optionPageIndex][Option::Volume]) {
+        m_volumeAnmTransforms[m_optionPageIndex]->m_frame = m_volumeAnmTransformFrame;
+        m_volumeAnmTextureSRTKeys[m_optionPageIndex]->m_frame = m_volumeAnmTextureSRTKeyFrame;
     }
     m_arrowAnmTransform->m_frame = m_arrowAnmTransformFrame;
 
-    for (u32 i = 0; i < m_optionCount; i++) {
-        m_mainScreen.search("%s_M", EntryNames[getOption(i)])->setAlpha(m_optionAlphas[i]);
-        m_mainScreen.search("%sCs", EntryNames[getOption(i)])->setAlpha(m_optionAlphas[i]);
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
+        if (getOption(i) != Option::Menu) {
+            m_mainScreens[m_optionPageIndex]
+                    .search("%s_M", EntryNames[getOption(i)])
+                    ->setAlpha(m_optionAlphas[i]);
+        }
+        m_mainScreens[m_optionPageIndex]
+                .search("%sCs", EntryNames[getOption(i)])
+                ->setAlpha(m_optionAlphas[i]);
         if (getOption(i) == Option::Volume) {
             for (u32 j = 0; j < 3; j++) {
-                m_mainScreen.search("SbBGMw%u", j)->setAlpha(m_optionAlphas[i]);
+                m_mainScreens[m_optionPageIndex].search("SbBGMw%u", j)->setAlpha(m_optionAlphas[i]);
             }
-            m_mainScreen.search("BGMBar1")->setAlpha(m_optionAlphas[i]);
-            m_mainScreen.search("BGMBar2")->setAlpha(m_optionAlphas[i]);
-            m_mainScreen.search("BGMKnob")->setAlpha(m_optionAlphas[i]);
+            m_mainScreens[m_optionPageIndex].search("BGMBar1")->setAlpha(m_optionAlphas[i]);
+            m_mainScreens[m_optionPageIndex].search("BGMBar2")->setAlpha(m_optionAlphas[i]);
+            m_mainScreens[m_optionPageIndex].search("BGMKnob")->setAlpha(m_optionAlphas[i]);
         } else {
-            m_mainScreen.search("Sb%s_M", EntryNames[getOption(i)])->setAlpha(m_optionAlphas[i]);
+            m_mainScreens[m_optionPageIndex]
+                    .search("Sb%s_M", EntryNames[getOption(i)])
+                    ->setAlpha(m_optionAlphas[i]);
         }
         if (getOption(i) == Option::Laps) {
-            m_mainScreen.search("SbLp_M1")->setAlpha(m_optionAlphas[i]);
+            m_mainScreens[m_optionPageIndex].search("SbLp_M1")->setAlpha(m_optionAlphas[i]);
         }
         for (u32 j = 0; j < 2; j++) {
             for (u32 k = 0; k < 2; k++) {
-                m_mainScreen.search("Sb%s%c%u", EntryNames[getOption(i)], "LR"[j], k + 1)
+                m_mainScreens[m_optionPageIndex]
+                        .search("Sb%s%c%u", EntryNames[getOption(i)], "LR"[j], k + 1)
                         ->setAlpha(m_optionAlphas[i]);
             }
         }
@@ -322,44 +377,59 @@ void SceneOption::calc() {
         m_arrowScreen.search("MArrow%02u", i + 1)->setAlpha(m_arrowAlphas[i]);
     }
 
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
-        m_mainScreen.search("%sCs", EntryNames[getOption(i)])->m_isVisible = i == m_entryIndex;
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex] + 1; i++) {
+        m_mainScreens[m_optionPageIndex].search("%sCs", EntryNames[getOption(i)])->m_isVisible =
+                i == m_entryIndex;
     }
 
-    if (m_options[Option::Volume]) {
-        m_mainScreen.search("SbBGMw0")->m_isVisible = m_unsavedValues[Option::Volume] == 10;
-        m_mainScreen.search("SbBGMw1")->m_isVisible = m_unsavedValues[Option::Volume] != 10;
-        m_mainScreen.search("SbBGMw2")->m_isVisible = m_unsavedValues[Option::Volume] != 10;
+    if (m_options[m_optionPageIndex][Option::Volume]) {
+        m_mainScreens[m_optionPageIndex].search("SbBGMw0")->m_isVisible =
+                m_unsavedValues[Option::Volume] == 10;
+        m_mainScreens[m_optionPageIndex].search("SbBGMw1")->m_isVisible =
+                m_unsavedValues[Option::Volume] != 10;
+        m_mainScreens[m_optionPageIndex].search("SbBGMw2")->m_isVisible =
+                m_unsavedValues[Option::Volume] != 10;
     }
-    if (m_options[Option::Laps]) {
-        m_mainScreen.search("SbLp_M")->m_isVisible = m_unsavedValues[Option::Laps] != 0;
-        m_mainScreen.search("SbLp_M1")->m_isVisible = m_unsavedValues[Option::Laps] == 0;
+    if (m_options[m_optionPageIndex][Option::Laps]) {
+        m_mainScreens[m_optionPageIndex].search("SbLp_M")->m_isVisible =
+                m_unsavedValues[Option::Laps] != 0;
+        m_mainScreens[m_optionPageIndex].search("SbLp_M1")->m_isVisible =
+                m_unsavedValues[Option::Laps] == 0;
     }
 
-    for (u32 i = 0; i < m_optionCount + 1; i++) {
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex] + 1; i++) {
         GXColor black, white;
-        J2DPicture *picture =
-                m_mainScreen.search("CSel%u", i == m_entryIndex ? 1 : 2)->downcast<J2DPicture>();
+        J2DPicture *picture = m_mainScreens[m_optionPageIndex]
+                                      .search("CSel%u", i == m_entryIndex ? 1 : 2)
+                                      ->downcast<J2DPicture>();
         picture->getBlackWhite(&black, &white);
-        picture = m_mainScreen.search("%s_M", EntryNames[getOption(i)])->downcast<J2DPicture>();
-        picture->setBlackWhite(black, white);
+        if (getOption(i) != Option::Menu) {
+            picture = m_mainScreens[m_optionPageIndex]
+                              .search("%s_M", EntryNames[getOption(i)])
+                              ->downcast<J2DPicture>();
+            picture->setBlackWhite(black, white);
+        }
+
         if (getOption(i) == Option::Volume) {
             for (u32 j = 0; j < 3; j++) {
-                picture = m_mainScreen.search("SbBGMw%u", j)->downcast<J2DPicture>();
+                picture = m_mainScreens[m_optionPageIndex]
+                                  .search("SbBGMw%u", j)
+                                  ->downcast<J2DPicture>();
                 picture->setBlackWhite(black, white);
             }
-        } else if (i < m_optionCount) {
-            picture =
-                    m_mainScreen.search("Sb%s_M", EntryNames[getOption(i)])->downcast<J2DPicture>();
+        } else if (i < m_optionCounts[m_optionPageIndex]) {
+            picture = m_mainScreens[m_optionPageIndex]
+                              .search("Sb%s_M", EntryNames[getOption(i)])
+                              ->downcast<J2DPicture>();
             picture->setBlackWhite(black, white);
         }
         if (getOption(i) == Option::Laps) {
-            picture = m_mainScreen.search("SbLp_M1")->downcast<J2DPicture>();
+            picture = m_mainScreens[m_optionPageIndex].search("SbLp_M1")->downcast<J2DPicture>();
             picture->setBlackWhite(black, white);
         }
     }
 
-    if (m_options[Option::Volume]) {
+    if (m_options[m_optionPageIndex][Option::Volume]) {
         refreshOption("SbBGMw1", static_cast<u8>(abs(m_unsavedValues[Option::Volume] - 10)));
         refreshOption("SbBGMw2", static_cast<u32>("-+"[m_unsavedValues[Option::Volume] > 10]));
     }
@@ -385,7 +455,7 @@ void SceneOption::calc() {
     refreshOption(Option::CourseSelectionOrder, courseSelectionOrderNames);
 
     m_backgroundScreen.animation();
-    m_mainScreen.animation();
+    m_mainScreens[m_optionPageIndex].animation();
     m_arrowScreen.animation();
 
     m_titleLine.calcMatAnm();
@@ -397,11 +467,29 @@ void SceneOption::slideIn() {
     m_titleLineDirection = 1;
     System::GetDisplay()->startFadeIn(15);
     GameAudio::Main::Instance()->startSequenceBgm(SoundID::JA_BGM_OPTION);
-    for (u32 i = 0; i < m_optionCount; i++) {
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
         m_optionAlphas[i] = i - m_rowIndex < 6 ? 255 : 0;
     }
     m_arrowAlphas.fill(0);
     m_state = &SceneOption::stateSlideIn;
+}
+
+void SceneOption::switchSlideIn() {
+    m_mainAnmTransformFrame = m_optionPageMovementDirection ? 80 : 15;
+    m_state = &SceneOption::stateSwitchSlideIn;
+}
+
+void SceneOption::switchSlideOut() {
+    m_mainAnmTransformFrame = m_optionPageMovementDirection ? 0 : 95;
+    if (m_entryIndex == m_optionCounts[m_optionPageIndex]) {
+        m_entryIndex = m_optionCounts[m_nextOptionPageIndex];
+    } else if (m_entryIndex >= m_optionCounts[m_nextOptionPageIndex] - 1) {
+        m_entryIndex = m_optionCounts[m_nextOptionPageIndex] - 1;
+    }
+    // Reset the scene
+    resetAnimationFrames();
+    m_optionPageIndex = m_nextOptionPageIndex;
+    m_state = &SceneOption::stateSwitchSlideOut;
 }
 
 void SceneOption::slideOut() {
@@ -451,6 +539,42 @@ void SceneOption::stateSlideIn() {
     }
 }
 
+void SceneOption::stateSwitchSlideIn() {
+    if (m_optionPageMovementDirection) {
+        if (m_mainAnmTransformFrame >= 80 && m_mainAnmTransformFrame < 95) {
+            m_mainAnmTransformFrame++;
+        } else if (m_mainAnmTransformFrame == 95) {
+            switchSlideOut();
+        }
+    } else {
+        if (m_mainAnmTransformFrame <= 15 && m_mainAnmTransformFrame > 0) {
+            m_mainAnmTransformFrame--;
+        } else if (m_mainAnmTransformFrame == 0) {
+            switchSlideOut();
+        }
+    }
+}
+
+void SceneOption::stateSwitchSlideOut() {
+    showOptions();
+    showArrows();
+
+    // Slide back in
+    if (m_optionPageMovementDirection) {
+        if (m_mainAnmTransformFrame < 15) {
+            m_mainAnmTransformFrame++;
+        } else {
+            idle();
+        }
+    } else {
+        if (m_mainAnmTransformFrame > 80) {
+            m_mainAnmTransformFrame--;
+        } else {
+            idle();
+        }
+    }
+}
+
 void SceneOption::stateSlideOut() {
     if (m_mainAnmTransformFrame < 95) {
         m_mainAnmTransformFrame++;
@@ -463,7 +587,7 @@ void SceneOption::stateSlideOut() {
 void SceneOption::stateIdle() {
     const JUTGamePad::CButton &button = KartGamePad::GamePad(0)->button();
     if (button.risingEdge() & PAD_BUTTON_A) {
-        if (m_entryIndex == m_optionCount) {
+        if (m_entryIndex == m_optionCounts[m_optionPageIndex]) {
             bool hasChanged = false;
             for (u32 i = 0; i < Option::Count; i++) {
                 if (m_unsavedValues[i] != m_savedValues[i]) {
@@ -494,16 +618,21 @@ void SceneOption::stateIdle() {
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_DOWN) {
-        if (m_entryIndex < m_optionCount) {
+        if (m_entryIndex < m_optionCounts[m_optionPageIndex]) {
             GameAudio::Main::Instance()->startSystemSe(SoundID::JA_SE_TR_CURSOL);
-            if (m_entryIndex == m_rowIndex + 5 && m_entryIndex + 1 != m_optionCount) {
+            if (m_entryIndex == m_rowIndex + 5 &&
+                    m_entryIndex + 1 != m_optionCounts[m_optionPageIndex]) {
                 scrollDown();
             } else {
                 m_entryIndex++;
             }
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_LEFT) {
-        if (m_entryIndex < m_optionCount) {
+        if (currentOption() == Option::Menu) {
+            m_optionPageMovementDirection = false;
+            m_nextOptionPageIndex = getNextMenuScene(false);
+            switchSlideIn();
+        } else if (m_entryIndex < m_optionCounts[m_optionPageIndex]) {
             if (m_unsavedValues[currentOption()] > 0) {
                 m_unsavedValues[currentOption()]--;
                 onOptionChange();
@@ -516,7 +645,11 @@ void SceneOption::stateIdle() {
             m_optionLeftAnmTevRegKeyFrames[currentOption()] = 2;
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_RIGHT) {
-        if (m_entryIndex < m_optionCount) {
+        if (currentOption() == Option::Menu) {
+            m_optionPageMovementDirection = true;
+            m_nextOptionPageIndex = getNextMenuScene(true);
+            switchSlideIn();
+        } else if (m_entryIndex < m_optionCounts[m_optionPageIndex]) {
             if (m_unsavedValues[currentOption()] < ValueCounts[currentOption()] - 1) {
                 m_unsavedValues[currentOption()]++;
                 onOptionChange();
@@ -528,6 +661,14 @@ void SceneOption::stateIdle() {
             m_optionRightAnmTransformFrames[currentOption()] = 31;
             m_optionRightAnmTevRegKeyFrames[currentOption()] = 2;
         }
+    } else if (button.level() & (button.level() & PAD_TRIGGER_L)) {
+        m_optionPageMovementDirection = false;
+        m_nextOptionPageIndex = getNextMenuScene(false);
+        switchSlideIn();
+    } else if (button.level() & (button.level() & PAD_TRIGGER_R)) {
+        m_optionPageMovementDirection = true;
+        m_nextOptionPageIndex = getNextMenuScene(true);
+        switchSlideIn();
     }
 }
 
@@ -638,7 +779,7 @@ void SceneOption::onOptionChange() {
 }
 
 void SceneOption::refreshOption(u32 index, const char **valueNames) {
-    if (!m_options[index]) {
+    if (!m_options[m_optionPageIndex][index]) {
         return;
     }
     Array<char, 9> tag;
@@ -649,7 +790,7 @@ void SceneOption::refreshOption(u32 index, const char **valueNames) {
 }
 
 void SceneOption::refreshOption(u32 index, const u32 *valueNames) {
-    if (!m_options[index]) {
+    if (!m_options[m_optionPageIndex][index]) {
         return;
     }
     Array<char, 9> tag;
@@ -659,7 +800,7 @@ void SceneOption::refreshOption(u32 index, const u32 *valueNames) {
 }
 
 void SceneOption::refreshOption(u32 index, s8 nameOffset) {
-    if (!m_options[index]) {
+    if (!m_options[m_optionPageIndex][index]) {
         return;
     }
     Array<char, 9> tag;
@@ -669,24 +810,27 @@ void SceneOption::refreshOption(u32 index, s8 nameOffset) {
 }
 
 void SceneOption::refreshOption(const char *tag, const char *name) {
-    J2DPicture *picture = m_mainScreen.search("%s", tag)->downcast<J2DPicture>();
+    J2DPicture *picture =
+            m_mainScreens[m_optionPageIndex].search("%s", tag)->downcast<J2DPicture>();
     picture->changeTexture(name, 0);
 }
 
 void SceneOption::refreshOption(const char *tag, u32 name) {
-    J2DPicture *picture = m_mainScreen.search("%s", tag)->downcast<J2DPicture>();
+    J2DPicture *picture =
+            m_mainScreens[m_optionPageIndex].search("%s", tag)->downcast<J2DPicture>();
     Kart2DCommon *kart2DCommon = Kart2DCommon::Instance();
     picture->changeTexture(kart2DCommon->getUnicodeTexture(name), 0);
 }
 
 void SceneOption::refreshOption(const char *tag, u8 name) {
-    J2DPicture *picture = m_mainScreen.search("%s", tag)->downcast<J2DPicture>();
+    J2DPicture *picture =
+            m_mainScreens[m_optionPageIndex].search("%s", tag)->downcast<J2DPicture>();
     Kart2DCommon *kart2DCommon = Kart2DCommon::Instance();
     picture->changeTexture(kart2DCommon->getNumberTexture(name), 0);
 }
 
 void SceneOption::showOptions() {
-    for (u32 i = 0; i < m_optionCount; i++) {
+    for (u32 i = 0; i < m_optionCounts[m_optionPageIndex]; i++) {
         if (i - m_rowIndex < 6) {
             if (m_optionAlphas[i] < 255) {
                 m_optionAlphas[i] += 51;
@@ -709,7 +853,7 @@ void SceneOption::showArrows() {
             m_arrowAlphas[0] -= 51;
         }
     }
-    if (m_rowIndex + 6 < m_optionCount) {
+    if (m_rowIndex + 6 < m_optionCounts[m_optionPageIndex]) {
         if (m_arrowAlphas[1] < 255) {
             m_arrowAlphas[1] += 51;
         }
@@ -728,17 +872,39 @@ void SceneOption::hideArrows() {
     }
 }
 
-u32 SceneOption::getOption(u8 index) const {
-    if (index == m_optionCount) {
+u32 SceneOption::getOption(u8 pageIndex, u8 index) const {
+    if (index == m_optionCounts[pageIndex]) {
         return Option::Count;
     }
-    return m_optionIndices[index];
+    return m_optionIndices[pageIndex][index];
+}
+
+u32 SceneOption::getOption(u8 index) const {
+    return getOption(m_optionPageIndex, index);
 }
 
 u32 SceneOption::currentOption() const {
     return getOption(m_entryIndex);
 }
 
-const u32 SceneOption::ValueCounts[Option::Count] = {3, 21, 2, 2, 4, 10, 8, 8, 8, 8, 8, 2};
-const char *const SceneOption::EntryNames[Entry::Count] = {"Sd", "BGM", "Rm", "Gh", "Is", "Lp",
-        "Re1", "Re2", "Re3", "Re4", "As", "Crs", "ReTtl"};
+u8 SceneOption::getNextMenuScene(bool goingRight) const {
+    return goingRight ? (m_optionPageIndex + 1) % SceneOptionPageCount
+                      : (m_optionPageIndex - 1 + SceneOptionPageCount) % SceneOptionPageCount;
+}
+
+void SceneOption::resetAnimationFrames() {
+    m_scrollAnmTransformFrame = 200;
+    m_cursorAnmTransformFrame = 0;
+    m_entryAnmTransformFrames.fill(20);
+    m_optionAnmTransformFrames.fill(30);
+    m_optionLeftAnmTransformFrames.fill(30);
+    m_optionLeftAnmTevRegKeyFrames.fill(0);
+    m_optionRightAnmTransformFrames.fill(30);
+    m_optionRightAnmTevRegKeyFrames.fill(0);
+    m_optionLoopAnmTransformFrames.fill(40);
+    m_optionLoopAnmTextureSRTKeyFrames.fill(0);
+}
+
+const u32 SceneOption::ValueCounts[Option::Count] = {1, 3, 21, 2, 2, 4, 10, 8, 8, 8, 8, 8, 2};
+const char *const SceneOption::EntryNames[Entry::Count] = {"Op", "Sd", "BGM", "Rm", "Gh", "Is",
+        "Lp", "Re1", "Re2", "Re3", "Re4", "As", "Crs", "ReTtl"};
