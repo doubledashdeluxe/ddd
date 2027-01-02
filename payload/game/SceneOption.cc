@@ -13,7 +13,6 @@
 #include <jsystem/J2DPicture.hh>
 
 #include <portable/Algorithm.hh>
-#include <portable/Log.hh>
 
 extern "C" {
 #include <stdio.h>
@@ -120,7 +119,7 @@ SceneOption::SceneOption(JKRArchive *archive, JKRHeap *heap)
             if (getOption(i, j) == Option::Volume) {
                 for (u32 k = 0; k < 3; k++) {
                     m_mainScreens[i]
-                            .search("SbBGMw%u", j)
+                            .search("SbBGMw%u", k)
                             ->setAnimation(m_optionAnmTransforms[i][j]);
                 }
             } else {
@@ -640,9 +639,9 @@ void SceneOption::stateIdle() {
                 m_unsavedValues[currentOption()] = ValueCounts[currentOption()] - 1;
                 onOptionChange();
             }
-            m_optionAnmTransformFrames[currentOption()] = 31;
-            m_optionLeftAnmTransformFrames[currentOption()] = 31;
-            m_optionLeftAnmTevRegKeyFrames[currentOption()] = 2;
+            m_optionAnmTransformFrames[m_entryIndex] = 31;
+            m_optionLeftAnmTransformFrames[m_entryIndex] = 31;
+            m_optionLeftAnmTevRegKeyFrames[m_entryIndex] = 2;
         }
     } else if (button.repeat() & JUTGamePad::PAD_MSTICK_RIGHT) {
         if (currentOption() == Option::Menu) {
@@ -657,9 +656,9 @@ void SceneOption::stateIdle() {
                 m_unsavedValues[currentOption()] = 0;
                 onOptionChange();
             }
-            m_optionAnmTransformFrames[currentOption()] = 31;
-            m_optionRightAnmTransformFrames[currentOption()] = 31;
-            m_optionRightAnmTevRegKeyFrames[currentOption()] = 2;
+            m_optionAnmTransformFrames[m_entryIndex] = 31;
+            m_optionRightAnmTransformFrames[m_entryIndex] = 31;
+            m_optionRightAnmTevRegKeyFrames[m_entryIndex] = 2;
         }
     } else if (button.level() & (button.level() & PAD_TRIGGER_L)) {
         m_optionPageMovementDirection = false;
