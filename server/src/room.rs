@@ -340,7 +340,7 @@ impl Room {
         }
     }
 
-    pub fn race_state(&self, client_pk: &PublicKey, frame: u16) -> Option<ServerRaceStateMain> {
+    pub fn race_state(&self, frame: u16) -> Option<ServerRaceStateMain> {
         let states = match &self.state {
             State::Room { race_states, .. } => race_states.as_ref()?,
             State::Team { .. } => return None,
@@ -350,17 +350,6 @@ impl Room {
         let mut state = states.get(frame as usize).or_else(|| states.last())?.clone();
         state.frame = states.len() as u16 - 1;
         state.client_frame = frame;
-        let mut j = 0;
-        for (i, kart) in self.karts.iter().enumerate() {
-            if state.kart_flags & 1 << i == 0 {
-                continue;
-            }
-            if !self.is_duel() && kart.client_pk() != client_pk {
-                state.karts[j].item_frames.fill(MIN_CLIENT_FRAME);
-                state.karts[j].item_ids.fill(ItemId::None);
-            }
-            j += 1;
-        }
         Some(state)
     }
 
