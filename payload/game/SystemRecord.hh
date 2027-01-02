@@ -1,5 +1,6 @@
 #pragma once
 
+#include <payload/Replace.hh>
 #include <portable/Array.hh>
 
 class SystemRecord {
@@ -48,6 +49,8 @@ public:
         GameFlag();
     };
 
+    void REPLACED(applyAudioSetting)();
+    REPLACE void applyAudioSetting();
     void applyAspectRatioSetting();
 
     void setSecretKart(u16 secretKart);
@@ -61,9 +64,10 @@ public:
     u8 m_aspectRatio : 4;            // Added
     bool m_perfOverlay : 1;          // Added
     bool m_courseSelectionOrder : 1; // Added
+    s8 m_bgmVolume : 5;              // Added
 
 private:
-    u32 : 10;
+    u32 : 5;
 
 public:
     bool m_noTAGhosts : 1;

@@ -15,15 +15,23 @@ public:
     u32 getPlayingSequenceID();
     void startSystemSe(u32 soundID);
     void setMasterVolume(s8 masterVolume);
+
+private:
+    void updateBgmVolume(u32 unknown);
+
+public:
     void fadeOutAll(u32 duration);
     void setOutputMode(u32 outputMode);
 
+    void setBgmVolume(f32 bgmVolume); // Added
     static Main *Instance();
 
 private:
     Main();
 
-    u8 _00[0xa8 - 0x00];
+    u8 _00[0x9c - 0x00];
+    f32 m_bgmVolume;
+    u8 _a0[0xa8 - 0xa0];
 
     static Main *s_instance;
 };

@@ -1,6 +1,13 @@
 #include "SystemRecord.hh"
 
+#include "game/GameAudioMain.hh"
 #include "game/System.hh"
+
+void SystemRecord::applyAudioSetting() {
+    REPLACED(applyAudioSetting)();
+    f32 bgmVolume = (m_bgmVolume + 10.0f) / 10.0f;
+    GameAudio::Main::Instance()->setBgmVolume(bgmVolume);
+}
 
 void SystemRecord::applyAspectRatioSetting() {
     System::SetAspectRatio(m_aspectRatio);
