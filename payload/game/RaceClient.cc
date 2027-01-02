@@ -388,17 +388,15 @@ bool RaceClient::clientStateRace(const ClientStateRaceReadInfo &readInfo) {
         }
         const ReadInfo::Kart &kart = info->karts[j++];
         KartDiff &kartDiff = m_kartDiffs[i];
-        if (onlineInfo.m_isDuel && !onlineInfo.m_karts[i].local) {
+        if (!onlineInfo.m_karts[i].local) {
             for (u32 k = 0; k < KartCharacterCount; k++) {
                 if (kart.itemFrames[k] >= kartDiff.itemFrames[k] + 60) {
                     itemObjMgr->startItemShuffle(i, k);
                 }
             }
         }
-        if (onlineInfo.m_isDuel || onlineInfo.m_karts[i].local) {
-            kartDiff.itemFrames = kart.itemFrames;
-            kartDiff.itemIDs = kart.itemIDs;
-        }
+        kartDiff.itemFrames = kart.itemFrames;
+        kartDiff.itemIDs = kart.itemIDs;
         KartChecker *kartChecker = raceMgr->kartChecker(i);
         if (raceInfo.getRaceMode() == RaceMode::Balloon) {
             u32 time = kart.time;
