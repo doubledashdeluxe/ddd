@@ -396,6 +396,7 @@
 801154c8 getPlayingSequenceID__Q29GameAudio4MainFv
 80115ea4 startSystemSe__Q29GameAudio4MainFUl
 801167b0 setMasterVolume__Q29GameAudio4MainFSc
+8011687c updateBgmVolume__Q29GameAudio4MainFUl
 80116900 fadeOutAll__Q29GameAudio4MainFUl
 80116b40 setOutputMode__Q29GameAudio4MainFUl
 80123b7c exec__12MotorManagerFv
@@ -650,6 +651,7 @@
 801d98ac ready__11SequenceAppFl
 801d9928 checkFinishAllLoading__11SequenceAppFv
 801d9990 createScene__11SequenceAppFl
+801db630 applyAudioSetting__12SystemRecordFv
 801dc140 Framework__6PadMgrFv
 801dc1c4 ProcessKartPad__6PadMgrFv
 801dc290 GetPadData__6PadMgrFUcbPQ26PadMgr11KartPadData

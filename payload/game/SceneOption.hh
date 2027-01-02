@@ -11,17 +11,18 @@ public:
         Menu = 0,
         Sound = 1,
         Volume = 2,
-        Rumble = 3,
-        Ghosts = 4,
-        Items = 5,
-        Laps = 6,
-        P1RearView = 7,
-        P2RearView = 8,
-        P3RearView = 9,
-        P4RearView = 10,
-        AspectRatio = 11,
-        CourseSelectionOrder = 12,
-        Count = 13,
+        BGMVolume = 3,
+        Rumble = 4,
+        Ghosts = 5,
+        Items = 6,
+        Laps = 7,
+        P1RearView = 8,
+        P2RearView = 9,
+        P3RearView = 10,
+        P4RearView = 11,
+        AspectRatio = 12,
+        CourseSelectionOrder = 13,
+        Count = 14,
     };
 
     static Array<bool, Option::Count> AudioOptions();
@@ -118,6 +119,8 @@ private:
     Array<Array<J2DAnmBase *, Option::Count>, SceneOptionPageCount> m_optionLoopAnmTextureSRTKeys;
     Array<J2DAnmBase *, SceneOptionPageCount> m_volumeAnmTransforms;
     Array<J2DAnmBase *, SceneOptionPageCount> m_volumeAnmTextureSRTKeys;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_bgmAnmTransforms;
+    Array<J2DAnmBase *, SceneOptionPageCount> m_bgmAnmTextureSRTKeys;
     J2DAnmBase *m_arrowAnmTransform;
     // All .blo relevant frames are reset whenever the displayed menu page loads.
     u16 m_backgroundAnmTextureSRTKeyFrame;
@@ -134,6 +137,8 @@ private:
     Array<u8, Entry::Count> m_optionLoopAnmTextureSRTKeyFrames;
     f32 m_volumeAnmTransformFrame;
     f32 m_volumeAnmTextureSRTKeyFrame;
+    f32 m_bgmAnmTransformFrame;
+    f32 m_bgmAnmTextureSRTKeyFrame;
     u8 m_arrowAnmTransformFrame;
     SceneTitleLine m_titleLine;
     s32 m_titleLineDirection;
